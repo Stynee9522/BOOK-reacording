@@ -745,7 +745,18 @@
           <input id="admin-email" type="email" autocomplete="username" required placeholder="관리자 이메일" class="w-full px-4 py-3 rounded-xl border-2 border-violet-200 focus:border-violet-500 focus:outline-none" />
           <input id="admin-password" type="password" autocomplete="current-password" required placeholder="비밀번호" class="w-full px-4 py-3 rounded-xl border-2 border-violet-200 focus:border-violet-500 focus:outline-none" />
           <button type="submit" class="w-full py-3 rounded-2xl bg-violet-500 hover:bg-violet-600 text-white font-title text-lg">로그인</button>
+          <button id="btn-admin-forgot-password" type="button" class="w-full py-2 text-sm font-bold text-violet-700 underline">비밀번호 재설정 링크 보내기</button>
           <p id="admin-login-error" class="hidden text-sm text-rose-600 font-bold"></p>
+          <p id="admin-login-status" class="hidden text-sm text-emerald-700 font-bold" role="status"></p>
+        </form>
+        <form id="admin-password-reset-form" class="hidden space-y-3">
+          <p class="text-sm text-violet-900">새 비밀번호를 입력해 주세요.</p>
+          <input id="admin-new-password" type="password" autocomplete="new-password" required placeholder="새 비밀번호" class="w-full px-4 py-3 rounded-xl border-2 border-violet-200 focus:border-violet-500 focus:outline-none" />
+          <input id="admin-confirm-password" type="password" autocomplete="new-password" required placeholder="새 비밀번호 확인" class="w-full px-4 py-3 rounded-xl border-2 border-violet-200 focus:border-violet-500 focus:outline-none" />
+          <button type="submit" class="w-full py-3 rounded-2xl bg-violet-500 hover:bg-violet-600 text-white font-title text-lg">비밀번호 저장</button>
+          <button id="btn-admin-reset-back" type="button" class="w-full py-2 text-sm font-bold text-violet-700 underline">로그인 화면으로</button>
+          <p id="admin-password-reset-error" class="hidden text-sm text-rose-600 font-bold" role="alert"></p>
+          <p id="admin-password-reset-status" class="hidden text-sm text-emerald-700 font-bold" role="status"></p>
         </form>
         <section id="admin-dashboard" class="hidden space-y-4">
           <div class="flex gap-2">
@@ -878,6 +889,14 @@
     const GUARDIAN_PIN = '890722';
     const SUPABASE_URL = 'https://shewtdvujjjfzfzsrbhd.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_00A1vklM_DJEsRgedJn5ZQ_mSmM02e9';
+    const AUTH_CALLBACK_PARAMS = new URLSearchParams(window.location.hash.slice(1));
+    const IS_PASSWORD_RECOVERY_CALLBACK = AUTH_CALLBACK_PARAMS.get('type') === 'recovery';
+    let passwordRecoveryAccessToken = IS_PASSWORD_RECOVERY_CALLBACK
+      ? AUTH_CALLBACK_PARAMS.get('access_token')
+      : null;
+    if (IS_PASSWORD_RECOVERY_CALLBACK) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
     const CHILD_TOKEN = new URLSearchParams(window.location.search).get('child');
     const SUPABASE_CONFIGURED =
       /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL) &&
@@ -1310,9 +1329,88 @@
       });
     }
 
+    function setAdminAuthView(view) {
+      document.getElementById('admin-login-form').classList.toggle('hidden', view !== 'login');
+      document.getElementById('admin-password-reset-form').classList.toggle('hidden', view !== 'reset');
+      document.getElementById('admin-dashboard').classList.toggle('hidden', view !== 'dashboard');
+    }
+
     function setAdminLoggedIn(isLoggedIn) {
-      document.getElementById('admin-login-form').classList.toggle('hidden', isLoggedIn);
-      document.getElementById('admin-dashboard').classList.toggle('hidden', !isLoggedIn);
+      setAdminAuthView(isLoggedIn ? 'dashboard' : 'login');
+    }
+
+    function setAdminAuthMessage(elementId, message, isError = false) {
+      const messageEl = document.getElementById(elementId);
+      messageEl.textContent = message;
+      messageEl.classList.toggle('hidden', !message);
+      messageEl.classList.toggle('text-rose-600', isError);
+      messageEl.classList.toggle('text-emerald-700', !isError);
+    }
+
+    async function requestAdminPasswordReset() {
+      const emailInput = document.getElementById('admin-email');
+      const email = emailInput.value.trim();
+      setAdminAuthMessage('admin-login-error', '');
+      setAdminAuthMessage('admin-login-status', '');
+      if (!email || !emailInput.checkValidity()) {
+        setAdminAuthMessage('admin-login-error', '유효한 이메일 주소를 입력해 주세요.', true);
+        emailInput.focus();
+        return;
+      }
+
+      const button = document.getElementById('btn-admin-forgot-password');
+      button.disabled = true;
+      try {
+        const redirectUrl = new URL(window.location.href);
+        redirectUrl.search = '';
+        redirectUrl.hash = '';
+        await supabaseRequest(`/auth/v1/recover?redirect_to=${encodeURIComponent(redirectUrl.toString())}`, {
+          method: 'POST',
+          body: { email }
+        });
+        setAdminAuthMessage('admin-login-status', '계정이 있다면 비밀번호 재설정 링크를 이메일로 보냈어요. 메일함을 확인해 주세요.');
+      } catch (e) {
+        console.error('비밀번호 재설정 메일 전송 오류:', e);
+        setAdminAuthMessage('admin-login-error', e.message || '재설정 메일을 보내지 못했어요.', true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function updateAdminPassword(event) {
+      event.preventDefault();
+      const password = document.getElementById('admin-new-password').value;
+      const confirmPassword = document.getElementById('admin-confirm-password').value;
+      setAdminAuthMessage('admin-password-reset-error', '');
+      setAdminAuthMessage('admin-password-reset-status', '');
+
+      if (!passwordRecoveryAccessToken) {
+        setAdminAuthMessage('admin-password-reset-error', '재설정 링크가 유효하지 않거나 만료됐어요. 새 링크를 요청해 주세요.', true);
+        return;
+      }
+      if (password !== confirmPassword) {
+        setAdminAuthMessage('admin-password-reset-error', '두 비밀번호가 일치하지 않아요.', true);
+        return;
+      }
+
+      const button = document.querySelector('#admin-password-reset-form button[type="submit"]');
+      button.disabled = true;
+      try {
+        await supabaseRequest('/auth/v1/user', {
+          method: 'PUT',
+          body: { password },
+          accessToken: passwordRecoveryAccessToken
+        });
+        passwordRecoveryAccessToken = null;
+        document.getElementById('admin-password-reset-form').reset();
+        setAdminAuthView('login');
+        setAdminAuthMessage('admin-login-status', '비밀번호가 변경됐어요. 새 비밀번호로 로그인해 주세요.');
+      } catch (e) {
+        console.error('비밀번호 변경 오류:', e);
+        setAdminAuthMessage('admin-password-reset-error', e.message || '비밀번호를 변경하지 못했어요. 링크가 만료됐는지 확인하고 새로 요청해 주세요.', true);
+      } finally {
+        button.disabled = false;
+      }
     }
 
     async function loadAdminChildren() {
@@ -1348,8 +1446,8 @@
 
     async function signInAdmin(event) {
       event.preventDefault();
-      const errorEl = document.getElementById('admin-login-error');
-      errorEl.classList.add('hidden');
+      setAdminAuthMessage('admin-login-error', '');
+      setAdminAuthMessage('admin-login-status', '');
       try {
         const session = await supabaseRequest('/auth/v1/token?grant_type=password', {
           method: 'POST',
@@ -1367,8 +1465,7 @@
         await loadAdminChildren();
       } catch (e) {
         console.error('관리자 로그인 오류:', e);
-        errorEl.textContent = e.message || '로그인하지 못했어요. 계정 정보를 확인해 주세요.';
-        errorEl.classList.remove('hidden');
+        setAdminAuthMessage('admin-login-error', e.message || '로그인하지 못했어요. 계정 정보를 확인해 주세요.', true);
         adminAccessToken = null;
         setAdminLoggedIn(false);
       }
@@ -2513,8 +2610,9 @@
       });
       document.getElementById('btn-open-admin').addEventListener('click', () => {
         adminAccessToken = null;
-        setAdminLoggedIn(false);
-        document.getElementById('admin-login-error').classList.add('hidden');
+        setAdminAuthView(passwordRecoveryAccessToken ? 'reset' : 'login');
+        setAdminAuthMessage('admin-login-error', '');
+        setAdminAuthMessage('admin-login-status', '');
         document.getElementById('admin-created-link').classList.add('hidden');
         document.getElementById('modal-admin').classList.remove('hidden');
       });
@@ -2524,6 +2622,12 @@
         setAdminLoggedIn(false);
       });
       document.getElementById('admin-login-form').addEventListener('submit', signInAdmin);
+      document.getElementById('btn-admin-forgot-password').addEventListener('click', requestAdminPasswordReset);
+      document.getElementById('admin-password-reset-form').addEventListener('submit', updateAdminPassword);
+      document.getElementById('btn-admin-reset-back').addEventListener('click', () => {
+        setAdminAuthView('login');
+        setAdminAuthMessage('admin-password-reset-error', '');
+      });
       document.getElementById('btn-admin-create-child').addEventListener('click', createAdminChild);
       document.getElementById('btn-admin-refresh').addEventListener('click', async () => {
         try {
@@ -2603,6 +2707,13 @@
     window.onload = async function () {
       resizeConfettiCanvas();
       bindEvents();
+      if (IS_PASSWORD_RECOVERY_CALLBACK) {
+        document.getElementById('modal-admin').classList.remove('hidden');
+        setAdminAuthView('reset');
+        if (!passwordRecoveryAccessToken) {
+          setAdminAuthMessage('admin-password-reset-error', '재설정 링크가 유효하지 않거나 만료됐어요. 새 링크를 요청해 주세요.', true);
+        }
+      }
       try {
         await loadState();
       } catch (e) {
