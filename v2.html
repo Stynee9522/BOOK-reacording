@@ -1,0 +1,2419 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>나만의 독서 책장 &amp; 펫 키우기 v2</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tesseract.js v5 (한글 + 영어 OCR) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- Google Fonts: Jua (둥글고 귀여운 동화책 느낌) & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-cream: #FDF6E9;
+      --wood-light: #D9A773;
+      --wood-mid: #B8804C;
+      --wood-dark: #8C5A2B;
+      --wood-shadow: rgba(92, 55, 22, 0.28);
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: var(--bg-cream);
+      background-image: radial-gradient(#F3E5CE 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      color: #4A3728;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .font-title {
+      font-family: 'Jua', 'Noto Sans KR', sans-serif;
+    }
+
+    /* 원목 책장 선반 스타일 */
+    .wooden-shelf-row {
+      position: relative;
+      padding-bottom: 18px;
+      margin-bottom: 16px;
+    }
+
+    .wooden-plank {
+      height: 20px;
+      background: linear-gradient(180deg, #E2B482 0%, #C48B54 45%, #A36B37 100%);
+      border-radius: 6px;
+      box-shadow: 0 8px 14px -4px var(--wood-shadow), inset 0 2px 3px rgba(255, 255, 255, 0.35);
+      border-bottom: 3px solid #7A4B21;
+      position: relative;
+      z-index: 1;
+    }
+
+    .wooden-plank::after {
+      content: '';
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: -8px;
+      height: 8px;
+      background: linear-gradient(180deg, rgba(110, 66, 26, 0.25), transparent);
+      border-radius: 0 0 8px 8px;
+    }
+
+    /* 입체 책 뱃지 스타일 */
+    .book-card {
+      position: relative;
+      aspect-ratio: 3 / 4.2;
+      border-radius: 4px 10px 10px 4px;
+      box-shadow:
+        -4px 0 0 rgba(0, 0, 0, 0.14) inset,
+        6px 0 10px rgba(255, 255, 255, 0.22) inset,
+        3px 6px 10px rgba(74, 55, 40, 0.25);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+      overflow: hidden;
+      cursor: pointer;
+      transform-origin: bottom center;
+    }
+
+    .book-card:hover {
+      transform: translateY(-6px) scale(1.03);
+      box-shadow:
+        -4px 0 0 rgba(0, 0, 0, 0.14) inset,
+        6px 0 10px rgba(255, 255, 255, 0.22) inset,
+        4px 12px 18px rgba(74, 55, 40, 0.32);
+    }
+
+    .book-card:active {
+      transform: scale(0.96);
+    }
+
+    /* 책등(Spine) 세로 홈 */
+    .book-spine {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 10px;
+      background: linear-gradient(90deg, rgba(0,0,0,0.22) 0%, rgba(255,255,255,0.25) 50%, rgba(0,0,0,0.12) 100%);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* 펫 둥실둥실 애니메이션 */
+    @keyframes floatPet {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(1.5deg); }
+    }
+
+    .animate-float-pet {
+      animation: floatPet 3s ease-in-out infinite;
+    }
+
+    @keyframes petBounce {
+      0%, 100% { transform: scale(1); }
+      30% { transform: scale(1.16, 0.88); }
+      60% { transform: scale(0.92, 1.12) translateY(-14px); }
+    }
+
+    .animate-pet-bounce {
+      animation: petBounce 0.55s ease;
+    }
+
+    /* 하트/반짝이 떠오르는 효과 */
+    @keyframes floatUpFade {
+      0% { transform: translate(-50%, 0) scale(0.7); opacity: 1; }
+      100% { transform: translate(-50%, -85px) scale(1.35); opacity: 0; }
+    }
+
+    .floating-particle {
+      position: absolute;
+      pointer-events: none;
+      animation: floatUpFade 1.1s ease-out forwards;
+      z-index: 30;
+    }
+
+    /* 모달 등장 애니메이션 */
+    @keyframes modalPop {
+      0% { opacity: 0; transform: scale(0.9) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-pop {
+      animation: modalPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 보호자 코드 오입력 시 흔들림 애니메이션 */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+
+    .animate-shake {
+      animation: shake 0.36s ease-in-out;
+    }
+
+    /* 티켓 모양 쿠폰 카드 스타일 */
+    .ticket-card {
+      position: relative;
+      border-radius: 1.25rem;
+      overflow: hidden;
+    }
+    .ticket-card::before,
+    .ticket-card::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 20px;
+      height: 20px;
+      background-color: var(--bg-cream);
+      border-radius: 9999px;
+      transform: translateY(-50%);
+      z-index: 5;
+    }
+    .ticket-card::before {
+      left: -10px;
+      box-shadow: inset -2px 0 0 rgba(217, 167, 115, 0.35);
+    }
+    .ticket-card::after {
+      right: -10px;
+      box-shadow: inset 2px 0 0 rgba(217, 167, 115, 0.35);
+    }
+
+    /* 스크롤바 숨김/깔끔하게 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D9B99B;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-amber-200">
+
+  <!-- 꽃가루(Confetti) 전체 화면 캔버스 -->
+  <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 w-full h-full"></canvas>
+
+  <!-- 상단 헤더 -->
+  <header class="sticky top-0 z-30 bg-[#FFFBF2]/95 backdrop-blur-md border-b-2 border-amber-200/80 shadow-sm">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <!-- 앱 타이틀 -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-2xl shadow-md border-2 border-amber-200">
+          📚
+        </div>
+        <div>
+          <h1 class="font-title text-lg sm:text-2xl text-amber-900 leading-tight tracking-wide">
+            나만의 독서 책장 &amp; 펫 키우기 <span class="text-xs sm:text-sm bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded-lg align-middle">v2</span>
+          </h1>
+          <p class="text-[11px] sm:text-xs text-amber-700/80 font-medium hidden sm:block">책을 읽고 별을 모아 나만의 펫을 키워요!</p>
+        </div>
+      </div>
+
+      <!-- 상태 뱃지 & 설정 -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- 보유 별 -->
+        <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-300 px-3 py-1.5 rounded-2xl shadow-sm">
+          <span class="text-lg sm:text-xl leading-none">⭐</span>
+          <span id="header-stars" class="font-title text-base sm:text-lg text-amber-900">0</span>
+        </div>
+
+        <!-- 쿠폰 적립 게이지 미니 뱃지 -->
+        <button id="btn-header-coupon-gauge" class="hidden sm:flex flex-col justify-center bg-pink-50 hover:bg-pink-100 border-2 border-pink-300 px-3 py-1 rounded-2xl shadow-sm transition active:scale-95" title="별을 100개 모으면 쿠폰이 생겨요!">
+          <div class="flex items-center gap-1 text-xs font-title text-pink-900 leading-tight">
+            <span>🎫</span>
+            <span id="header-coupon-text">0/100⭐</span>
+          </div>
+          <div class="w-20 h-1.5 bg-pink-200 rounded-full overflow-hidden mt-0.5">
+            <div id="header-coupon-bar" class="h-full bg-gradient-to-r from-pink-400 to-rose-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
+          </div>
+        </button>
+
+        <!-- 연속 독서 스트릭 -->
+        <div class="flex items-center gap-1.5 bg-orange-100 border-2 border-orange-300 px-3 py-1.5 rounded-2xl shadow-sm" title="매일 1권 이상 읽으면 연속 독서 기록이 올라가요!">
+          <span class="text-lg sm:text-xl leading-none">🔥</span>
+          <span id="header-streak" class="font-title text-base sm:text-lg text-orange-800">0일 연속</span>
+        </div>
+
+        <!-- 설정 버튼 -->
+        <button id="btn-open-settings" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white border-2 border-amber-200 hover:bg-amber-50 active:scale-95 flex items-center justify-center text-xl shadow-sm transition" aria-label="설정">
+          ⚙️
+        </button>
+      </div>
+    </div>
+
+    <!-- 메인 네비게이션 탭 -->
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 pb-2.5">
+      <div class="grid grid-cols-3 gap-2 bg-amber-100/80 p-1.5 rounded-2xl border border-amber-200/80">
+        <button id="nav-bookshelf" class="nav-tab-btn py-2.5 rounded-xl font-title text-sm sm:text-lg flex items-center justify-center gap-1.5 sm:gap-2 transition-all bg-white text-amber-900 shadow-sm">
+          <span>📚</span> 내 책장
+        </button>
+        <button id="nav-pet" class="nav-tab-btn py-2.5 rounded-xl font-title text-sm sm:text-lg flex items-center justify-center gap-1.5 sm:gap-2 transition-all text-amber-800/70 hover:text-amber-900">
+          <span>🐾</span> 펫 키우기
+        </button>
+        <button id="nav-coupons" class="nav-tab-btn relative py-2.5 rounded-xl font-title text-sm sm:text-lg flex items-center justify-center gap-1.5 sm:gap-2 transition-all text-amber-800/70 hover:text-amber-900">
+          <span>🎫</span> 쿠폰함
+          <span id="nav-coupon-badge" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-xs font-sans font-bold flex items-center justify-center shadow-sm">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 영역 -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-16">
+
+    <!-- ==================== [1. 내 책장 뷰] ==================== -->
+    <section id="view-bookshelf" class="space-y-5">
+      <!-- 한글책 / 영어책 서브 탭 & 등록 버튼 -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="flex bg-white p-1.5 rounded-2xl border-2 border-amber-200 shadow-sm">
+          <button id="tab-lang-ko" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl font-title text-base sm:text-lg transition-all bg-amber-400 text-amber-950 shadow-sm">
+            🇰🇷 한글책
+          </button>
+          <button id="tab-lang-en" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl font-title text-base sm:text-lg transition-all text-amber-800/70 hover:text-amber-900">
+            🇺🇸 영어책
+          </button>
+        </div>
+
+        <button id="btn-add-book" class="py-3 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 active:scale-95 text-white font-title text-lg sm:text-xl shadow-md border-b-4 border-emerald-700 flex items-center justify-center gap-2 transition">
+          <span class="text-2xl leading-none">＋</span> 책 등록하기
+        </button>
+      </div>
+
+      <!-- 1,000권 목표 게이지 카드 -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-amber-200/90 shadow-sm">
+        <div class="flex flex-wrap items-end justify-between gap-2 mb-2.5">
+          <div>
+            <span id="gauge-lang-badge" class="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 mb-1">한글책 1,000권 도전!</span>
+            <div class="flex items-baseline gap-2">
+              <span id="gauge-book-count" class="font-title text-3xl sm:text-4xl text-amber-900">0</span>
+              <span class="font-title text-lg text-amber-700/70">/ 1,000권</span>
+              <span id="gauge-percent" class="text-sm font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-lg">0.0%</span>
+            </div>
+          </div>
+          <div class="text-right bg-amber-50 px-3.5 py-2 rounded-2xl border border-amber-200">
+            <div class="text-xs text-amber-700 font-medium">총 누적 읽기</div>
+            <div class="font-title text-xl text-amber-900"><span id="gauge-total-reads">0</span>회</div>
+          </div>
+        </div>
+
+        <!-- 진행률 바 -->
+        <div class="w-full h-5 bg-amber-100 rounded-full overflow-hidden border border-amber-200 p-0.5">
+          <div id="gauge-bar" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 transition-all duration-700 ease-out" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- 원목 책장 영역 (한 줄에 5권씩) -->
+      <div class="bg-[#F5E6D3]/80 rounded-3xl p-3 sm:p-6 border-4 border-[#D9A773] shadow-inner min-h-[340px]">
+        <div id="bookshelf-container">
+          <!-- JS로 5권씩 원목 선반 렌더링 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== [2. 펫 키우기 뷰] ==================== -->
+    <section id="view-pet" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- 왼쪽: 펫 방 & 상호작용 (7칸) -->
+        <div class="lg:col-span-7 bg-white rounded-3xl p-5 border-2 border-amber-200 shadow-sm flex flex-col justify-between">
+          <!-- 펫 상단 정보: 이름, 단계, 종류 변경 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <span id="pet-stage-badge" class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                1단계 · 알
+              </span>
+              <h2 id="pet-name-display" class="font-title text-2xl sm:text-3xl text-amber-900">몽이</h2>
+              <button id="btn-edit-pet-name" class="text-sm bg-amber-100 hover:bg-amber-200 text-amber-800 px-2.5 py-1 rounded-xl font-bold transition">
+                ✏️ 이름
+              </button>
+            </div>
+
+            <!-- 펫 종류 선택 -->
+            <div class="flex items-center gap-1 bg-amber-50 p-1 rounded-2xl border border-amber-200">
+              <button data-pet-type="dog" class="pet-type-btn w-9 h-9 rounded-xl text-xl flex items-center justify-center transition" title="강아지">🐶</button>
+              <button data-pet-type="cat" class="pet-type-btn w-9 h-9 rounded-xl text-xl flex items-center justify-center transition" title="고양이">🐱</button>
+              <button data-pet-type="rabbit" class="pet-type-btn w-9 h-9 rounded-xl text-xl flex items-center justify-center transition" title="토끼">🐰</button>
+              <button data-pet-type="dragon" class="pet-type-btn w-9 h-9 rounded-xl text-xl flex items-center justify-center transition" title="아기 용">🐲</button>
+            </div>
+          </div>
+
+          <!-- 펫 스테이지 (터치 반응 영역) -->
+          <div id="pet-stage-area" class="relative rounded-3xl bg-gradient-to-b from-sky-100 via-amber-50 to-emerald-100 border-2 border-amber-200/80 h-64 sm:h-72 flex flex-col items-center justify-center overflow-hidden cursor-pointer select-none transition-colors duration-500">
+            <!-- 배경 구름/장식 (테마별 동적 변경) -->
+            <div id="pet-bg-decor-1" class="absolute top-4 left-6 text-3xl opacity-60 pointer-events-none transition-all">☁️</div>
+            <div id="pet-bg-decor-2" class="absolute top-7 right-8 text-2xl opacity-50 pointer-events-none transition-all">✨</div>
+            <div id="pet-bg-decor-3" class="absolute bottom-3 left-6 text-2xl opacity-65 pointer-events-none transition-all">🌱</div>
+            <div id="pet-bg-decor-4" class="absolute bottom-3 right-7 text-2xl opacity-65 pointer-events-none transition-all">🌼</div>
+
+            <!-- 말풍선 -->
+            <div id="pet-speech-bubble" class="absolute top-4 z-30 bg-white/95 border-2 border-amber-300 text-amber-900 px-4 py-2 rounded-2xl shadow-md text-sm sm:text-base font-bold max-w-[85%] text-center transition-all duration-300">
+              오늘도 같이 책 읽을까? 📚
+            </div>
+
+            <!-- 펫 캐릭터 + 부위별 장착 아이템 -->
+            <div id="pet-character-wrap" class="relative mt-10 animate-float-pet flex flex-col items-center justify-center">
+              <!-- 머리 슬롯 -->
+              <div id="pet-slot-head" class="absolute -top-9 sm:-top-11 text-4xl sm:text-5xl z-20 drop-shadow-md transition-all pointer-events-none"></div>
+              <!-- 얼굴/목 슬롯 -->
+              <div id="pet-slot-face" class="absolute top-7 sm:top-8 text-3xl sm:text-4xl z-20 drop-shadow-md transition-all pointer-events-none"></div>
+              <!-- 소품 슬롯 -->
+              <div id="pet-slot-prop" class="absolute -right-10 sm:-right-12 bottom-6 sm:bottom-7 text-4xl sm:text-5xl z-20 drop-shadow-md transition-all pointer-events-none rotate-12"></div>
+              <!-- 펫 비주얼 -->
+              <div id="pet-visual" class="relative z-10 text-8xl sm:text-9xl drop-shadow-lg leading-none select-none">🥚</div>
+              <!-- 바닥 그림자 -->
+              <div id="pet-shadow" class="w-24 h-4 bg-emerald-900/15 rounded-full blur-[2px] mt-2"></div>
+            </div>
+          </div>
+
+          <!-- 펫 상태 게이지 (레벨/EXP, 포만감, 행복도) -->
+          <div class="mt-4 space-y-2.5 bg-amber-50/70 p-4 rounded-2xl border border-amber-200/80">
+            <!-- 레벨 & 경험치 -->
+            <div>
+              <div class="flex justify-between text-xs sm:text-sm font-bold text-amber-900 mb-1">
+                <span>🌟 Lv.<span id="pet-level">1</span> (<span id="pet-stage-name">알</span>)</span>
+                <span>EXP <span id="pet-exp-text">0 / 50</span></span>
+              </div>
+              <div class="w-full h-3.5 bg-amber-200/70 rounded-full overflow-hidden">
+                <div id="pet-exp-bar" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <!-- 포만감 -->
+              <div>
+                <div class="flex justify-between text-xs font-bold text-emerald-800 mb-1">
+                  <span>🍎 포만감</span>
+                  <span id="pet-hunger-text">80%</span>
+                </div>
+                <div class="w-full h-3 bg-emerald-100 rounded-full overflow-hidden border border-emerald-200">
+                  <div id="pet-hunger-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: 80%;"></div>
+                </div>
+              </div>
+              <!-- 행복도 -->
+              <div>
+                <div class="flex justify-between text-xs font-bold text-pink-800 mb-1">
+                  <span>💖 행복도</span>
+                  <span id="pet-happy-text">80%</span>
+                </div>
+                <div class="w-full h-3 bg-pink-100 rounded-full overflow-hidden border border-pink-200">
+                  <div id="pet-happy-bar" class="h-full bg-pink-400 rounded-full transition-all duration-500" style="width: 80%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 상호작용 버튼 3종 -->
+          <div class="grid grid-cols-3 gap-2.5 mt-4">
+            <button id="btn-pet-feed" class="py-3 px-2 rounded-2xl bg-emerald-100 hover:bg-emerald-200 active:scale-95 border-2 border-emerald-300 flex flex-col items-center justify-center gap-0.5 transition shadow-sm">
+              <span class="text-2xl sm:text-3xl">🍎</span>
+              <span class="font-title text-sm sm:text-base text-emerald-900">밥 주기</span>
+              <span class="text-xs font-bold text-amber-700 bg-white/80 px-2 py-0.5 rounded-full">⭐ 5</span>
+            </button>
+
+            <button id="btn-pet-play" class="py-3 px-2 rounded-2xl bg-sky-100 hover:bg-sky-200 active:scale-95 border-2 border-sky-300 flex flex-col items-center justify-center gap-0.5 transition shadow-sm">
+              <span class="text-2xl sm:text-3xl">🎾</span>
+              <span class="font-title text-sm sm:text-base text-sky-900">놀아주기</span>
+              <span class="text-xs font-bold text-amber-700 bg-white/80 px-2 py-0.5 rounded-full">⭐ 5</span>
+            </button>
+
+            <button id="btn-pet-treat" class="py-3 px-2 rounded-2xl bg-pink-100 hover:bg-pink-200 active:scale-95 border-2 border-pink-300 flex flex-col items-center justify-center gap-0.5 transition shadow-sm">
+              <span class="text-2xl sm:text-3xl">🍰</span>
+              <span class="font-title text-sm sm:text-base text-pink-900">특식 주기</span>
+              <span class="text-xs font-bold text-amber-700 bg-white/80 px-2 py-0.5 rounded-full">⭐ 15</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 오른쪽: 펫 꾸미기 상점 & 진화 안내 (5칸) -->
+        <div class="lg:col-span-5 space-y-5">
+          <!-- 꾸미기 상점 -->
+          <div class="bg-white rounded-3xl p-5 border-2 border-amber-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-title text-xl text-amber-900 flex items-center gap-2">
+                <span>🛍️</span> 펫 꾸미기 상점
+              </h3>
+              <button id="btn-unequip-all" type="button" class="hidden text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-full border border-rose-200 transition">
+                모두 벗기
+              </button>
+            </div>
+
+            <!-- 현재 장착 중인 아이템 요약 -->
+            <div id="pet-equipped-summary" class="text-xs font-bold text-amber-800 bg-amber-50 px-3 py-2 rounded-xl border border-amber-200/80 flex items-center justify-between gap-2">
+              <span>장착중: 없음 (아이템을 골라 꾸며보세요!)</span>
+            </div>
+
+            <!-- 카테고리 필터 탭 -->
+            <div class="flex flex-wrap gap-1.5" id="pet-shop-categories">
+              <button type="button" data-shop-cat="all" class="shop-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-amber-950 shadow-xs transition">전체</button>
+              <button type="button" data-shop-cat="head" class="shop-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 transition">👑 머리</button>
+              <button type="button" data-shop-cat="face" class="shop-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 transition">🕶️ 얼굴/목</button>
+              <button type="button" data-shop-cat="prop" class="shop-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 transition">🪄 소품</button>
+              <button type="button" data-shop-cat="bg" class="shop-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 transition">🌈 배경</button>
+            </div>
+
+            <div id="pet-shop-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2.5 max-h-[340px] overflow-y-auto pr-1">
+              <!-- JS로 아이템 렌더링 -->
+            </div>
+          </div>
+
+          <!-- 5단계 진화 가이드 -->
+          <div class="bg-amber-50/90 rounded-3xl p-4 border-2 border-amber-200/80">
+            <h4 class="font-title text-base text-amber-900 mb-2 flex items-center gap-1.5">
+              <span>✨</span> 5단계 진화 도감
+            </h4>
+            <div class="grid grid-cols-5 gap-1.5 text-center text-xs">
+              <div class="bg-white p-2 rounded-xl border border-amber-200">
+                <div class="text-xl">🥚</div>
+                <div class="font-bold text-amber-900 mt-0.5">1단계</div>
+                <div class="text-[10px] text-amber-600">Lv.1~2</div>
+              </div>
+              <div class="bg-white p-2 rounded-xl border border-amber-200">
+                <div class="text-xl">🐣</div>
+                <div class="font-bold text-amber-900 mt-0.5">2단계</div>
+                <div class="text-[10px] text-amber-600">Lv.3~5</div>
+              </div>
+              <div class="bg-white p-2 rounded-xl border border-amber-200">
+                <div class="text-xl">🌟</div>
+                <div class="font-bold text-amber-900 mt-0.5">3단계</div>
+                <div class="text-[10px] text-amber-600">Lv.6~9</div>
+              </div>
+              <div class="bg-white p-2 rounded-xl border border-amber-200">
+                <div class="text-xl">💫</div>
+                <div class="font-bold text-amber-900 mt-0.5">4단계</div>
+                <div class="text-[10px] text-amber-600">Lv.10~14</div>
+              </div>
+              <div class="bg-white p-2 rounded-xl border border-amber-200">
+                <div class="text-xl">👑</div>
+                <div class="font-bold text-amber-900 mt-0.5">전설</div>
+                <div class="text-[10px] text-amber-600">Lv.15+</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== [3. 쿠폰함 뷰] ==================== -->
+    <section id="view-coupons" class="hidden space-y-5">
+      <!-- 다음 쿠폰까지 남은 별 게이지 카드 -->
+      <div class="bg-white rounded-3xl p-5 border-2 border-pink-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-pink-100 text-pink-800 mb-1">🎁 100별 모으면 쿠폰 1장!</span>
+            <h2 class="font-title text-2xl sm:text-3xl text-amber-900 flex items-baseline gap-2">
+              <span id="coupon-gauge-current" class="text-pink-600">0</span>
+              <span class="text-lg text-amber-700/70">/ 100 ⭐</span>
+            </h2>
+          </div>
+          <div class="text-right bg-pink-50 px-3.5 py-2 rounded-2xl border border-pink-200">
+            <div class="text-xs text-pink-700 font-bold">다음 쿠폰까지</div>
+            <div class="font-title text-lg text-pink-900"><span id="coupon-gauge-remain">100</span>⭐ 남았어요!</div>
+          </div>
+        </div>
+
+        <div class="w-full h-5 bg-pink-100 rounded-full overflow-hidden border border-pink-200 p-0.5">
+          <div id="coupon-gauge-bar" class="h-full rounded-full bg-gradient-to-r from-pink-400 via-rose-400 to-amber-400 transition-all duration-700 ease-out" style="width: 0%;"></div>
+        </div>
+        <p class="text-xs text-amber-700/80 font-medium">
+          💡 책을 읽어서 얻은 별은 펫에게 쓰더라도 쿠폰 게이지에서 줄어들지 않고 계속 쌓여요!
+        </p>
+
+        <!-- 미수령 쿠폰 알림 영역 -->
+        <div id="pending-coupon-banner" class="hidden mt-3 p-4 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-amber-300 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
+          <div class="flex items-center gap-3">
+            <span class="text-4xl animate-bounce">🎉</span>
+            <div>
+              <div class="font-title text-lg sm:text-xl text-amber-950">아직 고르지 않은 쿠폰이 <span id="pending-coupon-count" class="text-rose-600">1</span>장 있어요!</div>
+              <div class="text-xs sm:text-sm text-amber-800 font-medium">간식 쿠폰과 문구점 쿠폰 중에서 원하는 걸 골라보세요.</div>
+            </div>
+          </div>
+          <button id="btn-claim-pending-coupon" class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 active:scale-95 text-white font-title text-lg shadow-md border-b-4 border-rose-700 shrink-0 transition">
+            🎁 쿠폰 고르기
+          </button>
+        </div>
+      </div>
+
+      <!-- 사용 가능 쿠폰 목록 -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="font-title text-xl sm:text-2xl text-amber-900 flex items-center gap-2">
+            <span>✨</span> 사용 가능 쿠폰 <span id="unused-coupon-count" class="text-base bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">0</span>
+          </h3>
+        </div>
+        <div id="unused-coupons-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- JS로 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 사용 완료 쿠폰 목록 -->
+      <div class="space-y-3 pt-2">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="font-title text-xl sm:text-2xl text-amber-900/80 flex items-center gap-2">
+            <span>✅</span> 사용 완료 쿠폰 <span id="used-coupon-count" class="text-base bg-slate-200 text-slate-700 px-2.5 py-0.5 rounded-full">0</span>
+          </h3>
+        </div>
+        <div id="used-coupons-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- JS로 렌더링 -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== [모달 1: 책 등록하기] ==================== -->
+  <div id="modal-add-book" class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="modal-pop bg-[#FFFDF8] w-full max-w-lg rounded-3xl border-4 border-amber-300 shadow-2xl overflow-hidden my-auto">
+      <!-- 모달 헤더 -->
+      <div class="bg-amber-100 px-5 py-4 flex items-center justify-between border-b-2 border-amber-200">
+        <h3 class="font-title text-xl sm:text-2xl text-amber-900 flex items-center gap-2">
+          <span>📖</span> 새 책 등록하기 (<span id="add-modal-lang-label">한글책</span>)
+        </h3>
+        <button id="btn-close-add-modal" class="w-9 h-9 rounded-full bg-white text-amber-900 font-bold hover:bg-amber-200 flex items-center justify-center transition">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <!-- 1. 표지 사진 업로드 & 미리보기 -->
+        <div class="flex flex-col sm:flex-row items-center gap-4 bg-amber-50/80 p-3.5 rounded-2xl border border-amber-200">
+          <!-- 표지 미리보기 -->
+          <div id="add-cover-preview-box" class="w-28 h-36 rounded-xl border-2 border-dashed border-amber-300 bg-white flex flex-col items-center justify-center overflow-hidden shrink-0 relative shadow-sm">
+            <img id="add-cover-img" src="" alt="책 표지" class="hidden w-full h-full object-cover" />
+            <div id="add-cover-placeholder" class="text-center p-2">
+              <div class="text-3xl mb-1">📷</div>
+              <div class="text-[11px] font-bold text-amber-700 leading-tight">표지 사진<br />(없어도 OK!)</div>
+            </div>
+          </div>
+
+          <div class="flex-1 w-full space-y-2">
+            <label class="block w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-500 active:scale-95 text-amber-950 font-title text-center text-base cursor-pointer shadow-sm transition">
+              📸 표지 사진 촬영 / 선택
+              <input id="input-book-cover" type="file" accept="image/*" class="hidden" />
+            </label>
+
+            <!-- Tesseract.js 자동 인식 버튼 -->
+            <button id="btn-ocr-title" type="button" disabled class="w-full py-2.5 px-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 disabled:bg-slate-300 disabled:text-slate-500 text-white font-bold text-sm flex items-center justify-center gap-1.5 shadow-sm transition">
+              <span>🔍</span> 표지에서 제목 자동 인식 (한글+영어)
+            </button>
+
+            <!-- OCR 진행률 표시 -->
+            <div id="ocr-progress-wrap" class="hidden space-y-1">
+              <div class="flex justify-between text-xs font-bold text-indigo-700">
+                <span id="ocr-status-text">글자를 읽고 있어요...</span>
+                <span id="ocr-percent-text">0%</span>
+              </div>
+              <div class="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
+                <div id="ocr-progress-bar" class="h-full bg-indigo-500 transition-all duration-200" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <button id="btn-clear-cover" type="button" class="hidden text-xs text-rose-600 font-bold underline">사진 지우기 (기본 표지 사용)</button>
+          </div>
+        </div>
+
+        <!-- 2. 책 제목 직접 입력 -->
+        <div>
+          <label for="input-book-title" class="block text-sm font-bold text-amber-900 mb-1.5">책 제목 <span class="text-rose-500">*</span></label>
+          <input id="input-book-title" type="text" placeholder="책 제목을 입력하거나 위에서 자동 인식하세요" class="w-full px-4 py-3 rounded-2xl border-2 border-amber-300 focus:border-amber-500 focus:outline-none text-base font-bold bg-white" />
+        </div>
+
+        <!-- 3. 읽은 후 아이 반응 이모지 선택 -->
+        <div>
+          <label class="block text-sm font-bold text-amber-900 mb-1.5">책을 읽고 어땠나요?</label>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button type="button" data-reaction="😍" class="reaction-btn py-3 rounded-2xl border-2 border-amber-400 bg-amber-100 flex flex-col items-center gap-1 transition">
+              <span class="text-3xl">😍</span>
+              <span class="text-xs font-bold text-amber-900">최고예요</span>
+            </button>
+            <button type="button" data-reaction="🙂" class="reaction-btn py-3 rounded-2xl border-2 border-amber-200 bg-white flex flex-col items-center gap-1 transition">
+              <span class="text-3xl">🙂</span>
+              <span class="text-xs font-bold text-amber-900">재미있어요</span>
+            </button>
+            <button type="button" data-reaction="😐" class="reaction-btn py-3 rounded-2xl border-2 border-amber-200 bg-white flex flex-col items-center gap-1 transition">
+              <span class="text-3xl">😐</span>
+              <span class="text-xs font-bold text-amber-900">그냥 그래요</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 등록 완료 버튼 -->
+        <button id="btn-submit-book" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 active:scale-95 text-white font-title text-xl shadow-md border-b-4 border-emerald-700 transition">
+          책장에 꽂기! (+10⭐)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== [모달 2: 책 상세 & 반복 읽기] ==================== -->
+  <div id="modal-book-detail" class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="modal-pop bg-[#FFFDF8] w-full max-w-md rounded-3xl border-4 border-amber-300 shadow-2xl overflow-hidden">
+      <div class="bg-amber-100 px-5 py-3.5 flex items-center justify-between border-b-2 border-amber-200">
+        <h3 class="font-title text-xl text-amber-900">📚 책 상세 보기</h3>
+        <button id="btn-close-detail-modal" class="w-9 h-9 rounded-full bg-white text-amber-900 font-bold hover:bg-amber-200 flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="flex gap-4 items-start">
+          <!-- 책 표지 미리보기 -->
+          <div id="detail-book-cover" class="w-24 h-32 rounded-xl shadow-md shrink-0 overflow-hidden relative border-2 border-amber-200"></div>
+          <div class="flex-1 min-w-0 space-y-2">
+            <div class="inline-flex items-center gap-1.5 bg-orange-100 text-orange-800 px-3 py-1 rounded-full text-xs font-bold">
+              <span>📖</span> 총 <span id="detail-read-count" class="text-sm">1</span>번 읽었어요!
+            </div>
+            <input id="detail-title-input" type="text" class="w-full px-3 py-2 rounded-xl border-2 border-amber-200 focus:border-amber-500 focus:outline-none font-bold text-amber-950 text-base" />
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-amber-700">느낌:</span>
+              <button type="button" data-detail-reaction="😍" class="detail-reaction-btn w-9 h-9 rounded-xl border-2 text-xl flex items-center justify-center">😍</button>
+              <button type="button" data-detail-reaction="🙂" class="detail-reaction-btn w-9 h-9 rounded-xl border-2 text-xl flex items-center justify-center">🙂</button>
+              <button type="button" data-detail-reaction="😐" class="detail-reaction-btn w-9 h-9 rounded-xl border-2 text-xl flex items-center justify-center">😐</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 또 읽었어요! 버튼 -->
+        <button id="btn-repeat-read" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 active:scale-95 text-amber-950 font-title text-xl shadow-md border-b-4 border-orange-600 flex items-center justify-center gap-2 transition">
+          <span>📖</span> 또 읽었어요! (+5⭐)
+        </button>
+
+        <!-- 수정 저장 & 삭제 -->
+        <div class="flex gap-2 pt-1">
+          <button id="btn-save-book-edit" class="flex-1 py-2.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-sm transition">
+            💾 수정 저장
+          </button>
+          <button id="btn-delete-book" class="px-4 py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-sm transition">
+            🗑️ 삭제
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== [모달 3: 축하 팝업] ==================== -->
+  <div id="modal-celebrate" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-pop bg-white w-full max-w-sm rounded-3xl border-4 border-amber-400 shadow-2xl p-6 text-center space-y-3">
+      <div id="celebrate-emoji" class="text-6xl animate-bounce">🎉</div>
+      <h3 id="celebrate-title" class="font-title text-2xl text-amber-900">책장에 꽂았어요!</h3>
+      <p id="celebrate-message" class="text-sm sm:text-base text-amber-800 font-medium leading-relaxed"></p>
+      <div id="celebrate-rewards" class="flex flex-wrap justify-center gap-2 py-1"></div>
+      <button id="btn-close-celebrate" class="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 active:scale-95 text-amber-950 font-title text-lg shadow-sm transition">
+        야호! 신나요 😄
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== [모달 4: 설정 (백업/복원/초기화)] ==================== -->
+  <div id="modal-settings" class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-pop bg-[#FFFDF8] w-full max-w-md rounded-3xl border-4 border-amber-300 shadow-2xl overflow-hidden">
+      <div class="bg-amber-100 px-5 py-4 flex items-center justify-between border-b-2 border-amber-200">
+        <h3 class="font-title text-xl text-amber-900">⚙️ 설정 및 데이터 관리</h3>
+        <button id="btn-close-settings" class="w-9 h-9 rounded-full bg-white text-amber-900 font-bold hover:bg-amber-200 flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p class="text-xs sm:text-sm text-amber-800 bg-amber-50 p-3 rounded-2xl border border-amber-200 leading-relaxed">
+          모든 독서 기록과 펫 데이터는 이 태블릿 브라우저(localStorage)에 안전하게 자동 저장됩니다. 기기를 바꾸거나 백업이 필요할 때 아래 버튼을 이용하세요.
+        </p>
+
+        <button id="btn-backup-json" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-title text-lg shadow-sm flex items-center justify-center gap-2 transition">
+          <span>💾</span> 데이터 백업 (JSON 다운로드)
+        </button>
+
+        <label class="block w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-title text-lg shadow-sm text-center cursor-pointer transition">
+          <span>📂</span> 데이터 복원 (JSON 불러오기)
+          <input id="input-restore-json" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+
+        <hr class="border-amber-200 my-2" />
+
+        <button id="btn-reset-all" class="w-full py-2.5 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-sm transition">
+          ⚠️ 모든 데이터 초기화
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== [모달 5: 커스텀 알림/확인 모달 (alert/confirm 대체)] ==================== -->
+  <div id="modal-dialog" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-pop bg-white w-full max-w-sm rounded-3xl border-4 border-amber-300 shadow-2xl p-5 text-center space-y-4">
+      <div id="dialog-icon" class="text-4xl">💡</div>
+      <h4 id="dialog-title" class="font-title text-xl text-amber-900">알림</h4>
+      <p id="dialog-message" class="text-sm text-amber-800 whitespace-pre-line leading-relaxed"></p>
+      <!-- 입력창 (펫 이름 변경용) -->
+      <input id="dialog-input" type="text" class="hidden w-full px-4 py-2.5 rounded-xl border-2 border-amber-300 focus:border-amber-500 focus:outline-none text-center font-bold text-amber-900" />
+      <div class="flex gap-2 justify-center">
+        <button id="dialog-btn-cancel" class="hidden flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition">취소</button>
+        <button id="dialog-btn-ok" class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-title text-base transition">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== [모달 6: 100별 달성 쿠폰 선택] ==================== -->
+  <div id="modal-coupon-select" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-pop bg-[#FFFDF8] w-full max-w-md rounded-3xl border-4 border-pink-400 shadow-2xl overflow-hidden">
+      <div class="bg-gradient-to-r from-pink-100 to-amber-100 px-5 py-4 flex items-center justify-between border-b-2 border-pink-200">
+        <h3 class="font-title text-xl sm:text-2xl text-pink-900">🎉 100별 달성! 쿠폰 고르기</h3>
+        <button id="btn-close-coupon-select" class="w-9 h-9 rounded-full bg-white text-pink-900 font-bold hover:bg-pink-100 flex items-center justify-center transition">✕</button>
+      </div>
+      <div class="p-5 space-y-4 text-center">
+        <p class="text-sm sm:text-base font-bold text-amber-900">
+          별을 100개나 모았어요! 정말 대단해요! 👏<br />원하는 쿠폰을 하나 골라 쿠폰함에 담아보세요.
+        </p>
+
+        <div class="grid grid-cols-1 gap-3">
+          <button data-coupon-type="snack" class="coupon-choice-btn p-4 rounded-2xl bg-amber-50 hover:bg-amber-100 active:scale-95 border-2 border-amber-300 flex items-center gap-4 text-left shadow-sm transition">
+            <div class="w-16 h-16 rounded-2xl bg-white border-2 border-amber-200 flex items-center justify-center text-4xl shrink-0 shadow-xs">🍪</div>
+            <div class="flex-1">
+              <div class="font-title text-xl text-amber-950">1. 간식 쿠폰</div>
+              <div class="text-xs sm:text-sm text-amber-800 font-medium mt-0.5">맛있는 간식을 고를 수 있어요!</div>
+            </div>
+            <span class="text-amber-500 font-bold text-xl">›</span>
+          </button>
+
+          <button data-coupon-type="stationery" class="coupon-choice-btn p-4 rounded-2xl bg-sky-50 hover:bg-sky-100 active:scale-95 border-2 border-sky-300 flex items-center gap-4 text-left shadow-sm transition">
+            <div class="w-16 h-16 rounded-2xl bg-white border-2 border-sky-200 flex items-center justify-center text-4xl shrink-0 shadow-xs">✏️</div>
+            <div class="flex-1">
+              <div class="font-title text-xl text-sky-950">2. 문구점 쿠폰</div>
+              <div class="text-xs sm:text-sm text-sky-800 font-medium mt-0.5">문구점에서 원하는 걸 고를 수 있어요!</div>
+            </div>
+            <span class="text-sky-500 font-bold text-xl">›</span>
+          </button>
+        </div>
+
+        <p class="text-xs text-amber-700/75">지금 닫아도 [🎫 쿠폰함]에서 언제든 고를 수 있어요.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== [모달 7: 보호자 코드(9522) 확인] ==================== -->
+  <div id="modal-guardian-pin" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-pop bg-[#FFFDF8] w-full max-w-sm rounded-3xl border-4 border-amber-300 shadow-2xl overflow-hidden">
+      <div class="bg-amber-100 px-5 py-3.5 flex items-center justify-between border-b-2 border-amber-200">
+        <h3 class="font-title text-xl text-amber-900">🔐 보호자 확인</h3>
+        <button id="btn-close-pin-modal" class="w-9 h-9 rounded-full bg-white text-amber-900 font-bold hover:bg-amber-200 flex items-center justify-center transition">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 text-center">
+        <div id="pin-coupon-info" class="bg-amber-50 border border-amber-200 rounded-2xl py-2.5 px-3 text-sm font-bold text-amber-900">
+          🍪 간식 쿠폰 사용하기
+        </div>
+        <p class="text-xs sm:text-sm text-amber-800 font-medium">보호자 코드 4자리를 입력해 주세요.</p>
+
+        <!-- 4자리 마스킹 입력 표시 -->
+        <div id="pin-dots-wrap" class="flex justify-center gap-3 py-1">
+          <div class="pin-dot w-12 h-12 rounded-2xl border-2 border-amber-300 bg-white flex items-center justify-center text-2xl text-amber-900 font-bold shadow-inner"></div>
+          <div class="pin-dot w-12 h-12 rounded-2xl border-2 border-amber-300 bg-white flex items-center justify-center text-2xl text-amber-900 font-bold shadow-inner"></div>
+          <div class="pin-dot w-12 h-12 rounded-2xl border-2 border-amber-300 bg-white flex items-center justify-center text-2xl text-amber-900 font-bold shadow-inner"></div>
+          <div class="pin-dot w-12 h-12 rounded-2xl border-2 border-amber-300 bg-white flex items-center justify-center text-2xl text-amber-900 font-bold shadow-inner"></div>
+        </div>
+
+        <p id="pin-error-msg" class="text-xs sm:text-sm font-bold text-rose-600 min-h-[20px]"></p>
+
+        <!-- 태블릿용 큼직한 숫자 키패드 -->
+        <div class="grid grid-cols-3 gap-2.5 pt-1">
+          <button type="button" data-pin-key="1" class="pin-key-btn py-3.5 rounded-2xl bg-white hover:bg-amber-50 active:scale-95 border-2 border-amber-200 font-title text-2xl text-amber-950 shadow-xs transition">1</button>
+          <button type="button" data-pin-key="2" class="pin-key-btn py-3.5 rounded-2xl bg-white hover:bg-amber-50 active:scale-95 border-2 border-amber-200 font-title text-2xl text-amber-950 shadow-xs transition">2</button>
+          <button type="button" data-pin-key="3" class="pin-key-btn py-3.5 rounded-2xl bg-white hover:bg-amber-50 active:scale-95 border-2 border-amber-200 font-title text-2xl text-amber-950 shadow-xs transition">3</button>
+          <button type="button" data-pin-key="4" class="pin-key-btn py-3.5 rounded-2xl bg-white hover:bg-amber-50 active:scale-95 border-2 border-amber-200 font-title text-2xl text-amber-950 shadow-xs transition">4</button>
+          <button type="button" data-pin-key="5" class="pin-key-btn py-3.5 rounded-2xl bg-white hover:bg-amber-50 active:scale-95 border-2 border-amber-200 font-title text-2xl text-amber-950 shadow-xs transition">5</button>
+          <button type="button" data-pin-key="6" class="pin-key-btn py-3.5 rounded-2xl bg-white hover:bg-amber-50 active:scale-95 border-2 border-amber-200 font-title text-2xl text-amber-950 shadow-xs transition">6</button>
+          <button type="button" data-pin-key="7" class="pin-key-btn py-3.5 rounded-2xl bg-white hover:bg-amber-50 active:scale-95 border-2 border-amber-200 font-title text-2xl text-amber-950 shadow-xs transition">7</button>
+          <button type="button" data-pin-key="8" class="pin-key-btn py-3.5 rounded-2xl bg-white hover:bg-amber-50 active:scale-95 border-2 border-amber-200 font-title text-2xl text-amber-950 shadow-xs transition">8</button>
+          <button type="button" data-pin-key="9" class="pin-key-btn py-3.5 rounded-2xl bg-white hover:bg-amber-50 active:scale-95 border-2 border-amber-200 font-title text-2xl text-amber-950 shadow-xs transition">9</button>
+          <button type="button" data-pin-key="clear" class="pin-key-btn py-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 active:scale-95 border-2 border-rose-200 font-bold text-sm text-rose-700 shadow-xs transition">지우기</button>
+          <button type="button" data-pin-key="0" class="pin-key-btn py-3.5 rounded-2xl bg-white hover:bg-amber-50 active:scale-95 border-2 border-amber-200 font-title text-2xl text-amber-950 shadow-xs transition">0</button>
+          <button type="button" data-pin-key="back" class="pin-key-btn py-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 active:scale-95 border-2 border-amber-200 font-bold text-xl text-amber-900 shadow-xs transition">⌫</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. 상수 및 초기 상태 정의
+     *************************************************************************/
+    const STORAGE_KEY = 'my_reading_bookshelf_v2';
+    const GOAL_BOOKS = 1000;
+    const COUPON_STAR_GOAL = 100;
+    const GUARDIAN_PIN = '9522';
+
+    const COUPON_TYPES = {
+      snack: {
+        type: 'snack',
+        name: '간식 쿠폰',
+        icon: '🍪',
+        desc: '맛있는 간식을 고를 수 있어요!'
+      },
+      stationery: {
+        type: 'stationery',
+        name: '문구점 쿠폰',
+        icon: '✏️',
+        desc: '문구점에서 원하는 걸 고를 수 있어요!'
+      }
+    };
+
+    const PET_STAGE_NAMES = ['알', '아기', '어린이', '어른', '전설의 독서왕'];
+
+    const PET_VISUALS = {
+      dog:    ['🥚', '🐶', '🐕', '🦮', '👑🐶'],
+      cat:    ['🥚', '🐱', '🐈', '🐆', '👑🐱'],
+      rabbit: ['🥚', '🐰', '🐇', '🦄', '👑🐰'],
+      dragon: ['🥚', '🦎', '🦖', '🐉', '👑🐲']
+    };
+
+    const PASTEL_COLORS = [
+      '#FFD6A5', '#FDFFB6', '#CAFFBF', '#9BF6FF', '#A0C4FF', '#BDB2FF', '#FFC6FF', '#FFADAD'
+    ];
+
+    const ENCOURAGEMENTS = [
+      '정말 멋져요! 책 읽는 습관이 쑥쑥 자라고 있어요! 🌱',
+      '와아~ 오늘도 새로운 이야기를 만났네요! 최고예요! 👍',
+      '책 속의 지혜가 반짝반짝 쌓이고 있어요! ✨',
+      '꾸준히 읽는 모습이 정말 대단해요! 펫도 기뻐하고 있어요! 🐾',
+      '1,000권 책장을 향해 한 걸음 더 가까워졌어요! 🚀'
+    ];
+
+    const PET_SPEECHES = [
+      '오늘도 같이 책 읽을까? 📚',
+      '너랑 책 읽는 시간이 제일 좋아! 💖',
+      '별을 모으면 나도 쑥쑥 자라나! ✨',
+      '무슨 재미있는 이야기 읽었어? 😊',
+      '쓰다듬어 줘서 고마워! 기분이 최고야! 🎵'
+    ];
+
+    const SHOP_ITEMS = [
+      // 머리 아이템 (head)
+      { id: 'crown',      category: 'head', name: '황금 왕관',     icon: '👑', price: 30 },
+      { id: 'ribbon',     category: 'head', name: '분홍 리본',     icon: '🎀', price: 15 },
+      { id: 'flower',     category: 'head', name: '꽃머리핀',      icon: '🌸', price: 15 },
+      { id: 'cap',        category: 'head', name: '야구 모자',     icon: '🧢', price: 20 },
+      { id: 'party',      category: 'head', name: '파티 모자',     icon: '🥳', price: 25 },
+      { id: 'hat',        category: 'head', name: '마법 모자',     icon: '🎩', price: 35 },
+      { id: 'grad',       category: 'head', name: '박사 모자',     icon: '🎓', price: 40 },
+      { id: 'halo',       category: 'head', name: '천사 링',       icon: '😇', price: 45 },
+
+      // 얼굴/목 아이템 (face)
+      { id: 'glasses',    category: 'face', name: '똑똑이 안경',   icon: '👓', price: 20, pos: 'eyes' },
+      { id: 'sunglasses', category: 'face', name: '멋쟁이 선글라스', icon: '🕶️', price: 25, pos: 'eyes' },
+      { id: 'scarf',      category: 'face', name: '포근 목도리',   icon: '🧣', price: 25, pos: 'neck' },
+      { id: 'medal',      category: 'face', name: '독서왕 메달',   icon: '🏅', price: 35, pos: 'neck' },
+
+      // 소품 아이템 (prop)
+      { id: 'book',       category: 'prop', name: '미니 동화책',   icon: '📖', price: 15 },
+      { id: 'balloon',    category: 'prop', name: '빨간 풍선',     icon: '🎈', price: 20 },
+      { id: 'clover',     category: 'prop', name: '행운 클로버',   icon: '🍀', price: 20 },
+      { id: 'umbrella',   category: 'prop', name: '보라 우산',     icon: '☂️', price: 25 },
+      { id: 'guitar',     category: 'prop', name: '꼬마 기타',     icon: '🎸', price: 30 },
+      { id: 'wand',       category: 'prop', name: '마법 지팡이',   icon: '🪄', price: 35 },
+
+      // 배경 테마 (bg)
+      {
+        id: 'bg_sakura', category: 'bg', name: '벚꽃 정원', icon: '🌸', price: 30,
+        bgClass: 'from-pink-100 via-rose-50 to-pink-200',
+        decor: ['🌸', '🦋', '🌷', '🌸']
+      },
+      {
+        id: 'bg_ocean', category: 'bg', name: '바닷속 궁전', icon: '🐠', price: 35,
+        bgClass: 'from-cyan-200 via-sky-100 to-blue-200',
+        decor: ['🫧', '🐠', '🐚', '🪸']
+      },
+      {
+        id: 'bg_rainbow', category: 'bg', name: '무지개 구름', icon: '🌈', price: 40,
+        bgClass: 'from-rose-100 via-amber-100 to-sky-100',
+        decor: ['🌈', '☁️', '✨', '🦄']
+      },
+      {
+        id: 'bg_space', category: 'bg', name: '우주 여행', icon: '🚀', price: 45,
+        bgClass: 'from-indigo-900 via-purple-900 to-slate-900',
+        decor: ['🪐', '✨', '🚀', '🌙'],
+        isDark: true
+      }
+    ];
+
+    const CATEGORY_LABELS = {
+      head: '머리',
+      face: '얼굴/목',
+      prop: '소품',
+      bg: '배경'
+    };
+
+    function createDefaultState() {
+      return {
+        stars: 0,
+        couponStarProgress: 0,
+        pendingCoupons: 0,
+        coupons: [],
+        streak: 0,
+        lastReadDate: null,
+        books: {
+          ko: [],
+          en: []
+        },
+        pet: {
+          name: '몽이',
+          type: 'dog',
+          level: 1,
+          exp: 0,
+          hunger: 80,
+          happiness: 80,
+          ownedItems: [],
+          equippedItems: {
+            head: null,
+            face: null,
+            prop: null,
+            bg: null
+          }
+        }
+      };
+    }
+
+    let state = createDefaultState();
+    let activeMainTab = 'bookshelf';
+    let activeLang = 'ko';
+    let activeShopCategory = 'all';
+    let selectedReaction = '😍';
+    let tempCoverDataUrl = null;
+    let currentDetailBookId = null;
+    let currentDetailReaction = '😍';
+    let pendingCouponOpenAfterCelebrate = false;
+    let currentPinCouponId = null;
+    let currentPinInput = '';
+
+    /*************************************************************************
+     * 2. Web Audio API 효과음
+     *************************************************************************/
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', startTimeOffset = 0, volume = 0.14) {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + startTimeOffset);
+        gain.gain.setValueAtTime(volume, ctx.currentTime + startTimeOffset);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startTimeOffset + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + startTimeOffset);
+        osc.stop(ctx.currentTime + startTimeOffset + duration);
+      } catch (e) {
+        // 오디오 재생 불가 환경 무시
+      }
+    }
+
+    function playSound(kind) {
+      if (kind === 'success') {
+        playTone(523.25, 0.12, 'triangle', 0, 0.16);
+        playTone(659.25, 0.12, 'triangle', 0.1, 0.16);
+        playTone(783.99, 0.14, 'triangle', 0.2, 0.16);
+        playTone(1046.5, 0.28, 'triangle', 0.3, 0.18);
+      } else if (kind === 'pop') {
+        playTone(587.33, 0.08, 'sine', 0, 0.12);
+        playTone(880, 0.1, 'sine', 0.06, 0.12);
+      } else if (kind === 'levelup') {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+          playTone(f, 0.18, 'triangle', i * 0.09, 0.16);
+        });
+      } else if (kind === 'error') {
+        playTone(220, 0.14, 'sawtooth', 0, 0.08);
+        playTone(180, 0.18, 'sawtooth', 0.12, 0.08);
+      }
+    }
+
+    /*************************************************************************
+     * 3. 꽃가루(Confetti) 애니메이션
+     *************************************************************************/
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+    let confettiPieces = [];
+    let confettiAnimId = null;
+
+    function resizeConfettiCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function launchConfetti(count = 75) {
+      resizeConfettiCanvas();
+      const colors = ['#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF', '#FF9F45', '#C780FA'];
+      for (let i = 0; i < count; i++) {
+        confettiPieces.push({
+          x: Math.random() * confettiCanvas.width,
+          y: -15 - Math.random() * 120,
+          w: 7 + Math.random() * 7,
+          h: 10 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 5,
+          vy: 3 + Math.random() * 4.5,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.25,
+          life: 140 + Math.random() * 60
+        });
+      }
+      if (!confettiAnimId) {
+        animateConfetti();
+      }
+    }
+
+    function animateConfetti() {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiPieces.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        p.vy += 0.05;
+        p.life -= 1;
+
+        confettiCtx.save();
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate(p.rot);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.globalAlpha = Math.max(0, Math.min(1, p.life / 40));
+        confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        confettiCtx.restore();
+      });
+
+      confettiPieces = confettiPieces.filter(p => p.life > 0 && p.y < confettiCanvas.height + 30);
+      if (confettiPieces.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    /*************************************************************************
+     * 4. 로컬 스토리지 저장/불러오기 및 날짜·스트릭 유틸
+     *************************************************************************/
+    function getTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getYesterdayStr() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return '';
+      return dateStr.replace(/-/g, '.');
+    }
+
+    function normalizeState(raw) {
+      const def = createDefaultState();
+      if (!raw || typeof raw !== 'object') return def;
+
+      const rawPet = (raw.pet && typeof raw.pet === 'object') ? raw.pet : {};
+      const equippedItems = {
+        head: null,
+        face: null,
+        prop: null,
+        bg: null,
+        ...(rawPet.equippedItems && typeof rawPet.equippedItems === 'object' ? rawPet.equippedItems : {})
+      };
+
+      // 이전 버전 단일 equippedItem 데이터 호환 마이그레이션
+      if (rawPet.equippedItem && !equippedItems.head && !equippedItems.face && !equippedItems.prop && !equippedItems.bg) {
+        const legacy = SHOP_ITEMS.find(i => i.id === rawPet.equippedItem);
+        if (legacy) {
+          equippedItems[legacy.category] = legacy.id;
+        }
+      }
+
+      return {
+        stars: Number(raw.stars) || 0,
+        couponStarProgress: Number(raw.couponStarProgress) || 0,
+        pendingCoupons: Number(raw.pendingCoupons) || 0,
+        coupons: Array.isArray(raw.coupons) ? raw.coupons : [],
+        streak: Number(raw.streak) || 0,
+        lastReadDate: raw.lastReadDate || null,
+        books: {
+          ko: Array.isArray(raw.books && raw.books.ko) ? raw.books.ko : [],
+          en: Array.isArray(raw.books && raw.books.en) ? raw.books.en : []
+        },
+        pet: {
+          ...def.pet,
+          ...rawPet,
+          ownedItems: Array.isArray(rawPet.ownedItems) ? rawPet.ownedItems : [],
+          equippedItems
+        }
+      };
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          state = normalizeState(JSON.parse(saved));
+        } else {
+          state = createDefaultState();
+        }
+      } catch (e) {
+        console.error('상태 불러오기 오류:', e);
+        state = createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('저장 오류:', e);
+        showDialog({
+          icon: '⚠️',
+          title: '저장 공간 부족',
+          message: '브라우저 저장 공간이 부족합니다. 설정에서 JSON 백업을 권장해요.'
+        });
+      }
+    }
+
+    function checkAndUpdateStreak() {
+      const today = getTodayStr();
+      const yesterday = getYesterdayStr();
+      let isFirstReadToday = false;
+
+      if (state.lastReadDate !== today) {
+        isFirstReadToday = true;
+        if (state.lastReadDate === yesterday) {
+          state.streak += 1;
+        } else {
+          state.streak = 1;
+        }
+        state.lastReadDate = today;
+      }
+      return isFirstReadToday;
+    }
+
+    function awardReadingStars(amount) {
+      state.stars += amount;
+      state.couponStarProgress += amount;
+      let earnedCoupons = 0;
+
+      while (state.couponStarProgress >= COUPON_STAR_GOAL) {
+        state.couponStarProgress -= COUPON_STAR_GOAL;
+        state.pendingCoupons += 1;
+        earnedCoupons += 1;
+      }
+      return earnedCoupons;
+    }
+
+    /*************************************************************************
+     * 5. 커스텀 알림/확인/입력 모달 (alert/confirm 대체)
+     *************************************************************************/
+    let dialogResolve = null;
+
+    function showDialog({ icon = '💡', title = '알림', message = '', showCancel = false, inputValue = null, inputPlaceholder = '' }) {
+      return new Promise((resolve) => {
+        dialogResolve = resolve;
+        document.getElementById('dialog-icon').textContent = icon;
+        document.getElementById('dialog-title').textContent = title;
+        document.getElementById('dialog-message').textContent = message;
+
+        const inputEl = document.getElementById('dialog-input');
+        if (inputValue !== null) {
+          inputEl.value = inputValue;
+          inputEl.placeholder = inputPlaceholder;
+          inputEl.classList.remove('hidden');
+        } else {
+          inputEl.classList.add('hidden');
+        }
+
+        const cancelBtn = document.getElementById('dialog-btn-cancel');
+        if (showCancel) {
+          cancelBtn.classList.remove('hidden');
+        } else {
+          cancelBtn.classList.add('hidden');
+        }
+
+        document.getElementById('modal-dialog').classList.remove('hidden');
+        if (inputValue !== null) {
+          setTimeout(() => inputEl.focus(), 80);
+        }
+      });
+    }
+
+    function closeDialog(result) {
+      document.getElementById('modal-dialog').classList.add('hidden');
+      if (dialogResolve) {
+        const fn = dialogResolve;
+        dialogResolve = null;
+        fn(result);
+      }
+    }
+
+    /*************************************************************************
+     * 6. UI 렌더링: 헤더 & 책장
+     *************************************************************************/
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderHeader() {
+      document.getElementById('header-stars').textContent = state.stars.toLocaleString();
+      document.getElementById('header-streak').textContent = `${state.streak}일 연속`;
+
+      const pct = Math.min(100, (state.couponStarProgress / COUPON_STAR_GOAL) * 100);
+      document.getElementById('header-coupon-text').textContent = `${state.couponStarProgress}/${COUPON_STAR_GOAL}⭐`;
+      document.getElementById('header-coupon-bar').style.width = `${pct}%`;
+
+      const unusedCount = state.coupons.filter(c => !c.usedAt).length;
+      const badgeTotal = unusedCount + state.pendingCoupons;
+      const badgeEl = document.getElementById('nav-coupon-badge');
+      if (badgeTotal > 0) {
+        badgeEl.textContent = badgeTotal;
+        badgeEl.classList.remove('hidden');
+      } else {
+        badgeEl.classList.add('hidden');
+      }
+    }
+
+    function renderBookshelf() {
+      const list = state.books[activeLang] || [];
+      const bookCount = list.length;
+      const totalReads = list.reduce((sum, b) => sum + (b.readCount || 1), 0);
+      const pct = Math.min(100, (bookCount / GOAL_BOOKS) * 100);
+
+      document.getElementById('gauge-lang-badge').textContent =
+        activeLang === 'ko' ? '한글책 1,000권 도전!' : '영어책 1,000권 도전!';
+      document.getElementById('gauge-book-count').textContent = bookCount.toLocaleString();
+      document.getElementById('gauge-percent').textContent = `${pct.toFixed(1)}%`;
+      document.getElementById('gauge-total-reads').textContent = totalReads.toLocaleString();
+      document.getElementById('gauge-bar').style.width = `${pct}%`;
+
+      const container = document.getElementById('bookshelf-container');
+      if (bookCount === 0) {
+        container.innerHTML = `
+          <div class="py-14 text-center space-y-3">
+            <div class="text-6xl">📚</div>
+            <div class="font-title text-2xl text-amber-900">아직 꽂힌 ${activeLang === 'ko' ? '한글책' : '영어책'}이 없어요!</div>
+            <p class="text-sm text-amber-800/80">오른쪽 위의 <strong>[＋ 책 등록하기]</strong> 버튼을 눌러 첫 번째 책을 꽂아보세요.</p>
+          </div>
+          <div class="wooden-plank mt-4"></div>
+        `;
+        return;
+      }
+
+      // 최신 등록 순으로 5권씩 원목 선반에 정렬
+      const sorted = [...list].reverse();
+      const rows = [];
+      for (let i = 0; i < sorted.length; i += 5) {
+        rows.push(sorted.slice(i, i + 5));
+      }
+
+      container.innerHTML = rows.map(rowBooks => {
+        const cardsHtml = rowBooks.map(book => {
+          const readBadge = (book.readCount || 1) > 1
+            ? `<span class="absolute top-1.5 right-1.5 z-10 bg-orange-500 text-white text-[11px] sm:text-xs font-black px-1.5 py-0.5 rounded-full shadow-md border border-white">x${book.readCount}</span>`
+            : '';
+          const reactionBadge = `
+            <span class="absolute bottom-1.5 right-1.5 z-10 bg-white/90 text-sm sm:text-base w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center shadow-sm">
+              ${book.reaction || '😍'}
+            </span>
+          `;
+
+          const coverContent = book.cover
+            ? `<img src="${book.cover}" alt="${escapeHtml(book.title)}" class="w-full h-full object-cover" />
+               <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-1.5 pt-5">
+                 <div class="text-[10px] sm:text-xs font-bold text-white line-clamp-2 leading-tight pr-6 drop-shadow-xs">${escapeHtml(book.title)}</div>
+               </div>`
+            : `<div class="w-full h-full flex flex-col items-center justify-center p-2.5 pl-4 text-center" style="background-color: ${book.color || '#FFD6A5'};">
+                 <div class="text-xl sm:text-2xl mb-1 opacity-80">📖</div>
+                 <div class="font-title text-xs sm:text-sm text-amber-950 line-clamp-3 leading-snug break-words">${escapeHtml(book.title)}</div>
+               </div>`;
+
+          return `
+            <button type="button" data-book-id="${book.id}" class="book-card w-full text-left focus:outline-none">
+              <div class="book-spine"></div>
+              ${readBadge}
+              ${reactionBadge}
+              ${coverContent}
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div class="wooden-shelf-row">
+            <div class="grid grid-cols-5 gap-2 sm:gap-4 px-1 sm:px-3 pb-1 items-end">
+              ${cardsHtml}
+            </div>
+            <div class="wooden-plank"></div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.book-card').forEach(card => {
+        card.addEventListener('click', () => openBookDetail(card.dataset.bookId));
+      });
+    }
+
+    /*************************************************************************
+     * 7. 펫 키우기 로직 및 렌더링
+     *************************************************************************/
+    function getPetStageIndex(level) {
+      if (level >= 15) return 4;
+      if (level >= 10) return 3;
+      if (level >= 6) return 2;
+      if (level >= 3) return 1;
+      return 0;
+    }
+
+    function getRequiredExp(level) {
+      return level * 50;
+    }
+
+    function renderPet() {
+      const pet = state.pet;
+      const stageIdx = getPetStageIndex(pet.level);
+      const stageName = PET_STAGE_NAMES[stageIdx];
+      const reqExp = getRequiredExp(pet.level);
+      const expPct = Math.min(100, (pet.exp / reqExp) * 100);
+
+      document.getElementById('pet-stage-badge').textContent = `${stageIdx + 1}단계 · ${stageName}`;
+      document.getElementById('pet-name-display').textContent = pet.name;
+      document.getElementById('pet-level').textContent = pet.level;
+      document.getElementById('pet-stage-name').textContent = stageName;
+      document.getElementById('pet-exp-text').textContent = `${pet.exp} / ${reqExp}`;
+      document.getElementById('pet-exp-bar').style.width = `${expPct}%`;
+
+      document.getElementById('pet-hunger-text').textContent = `${pet.hunger}%`;
+      document.getElementById('pet-hunger-bar').style.width = `${pet.hunger}%`;
+      document.getElementById('pet-happy-text').textContent = `${pet.happiness}%`;
+      document.getElementById('pet-happy-bar').style.width = `${pet.happiness}%`;
+
+      document.querySelectorAll('.pet-type-btn').forEach(btn => {
+        if (btn.dataset.petType === pet.type) {
+          btn.classList.add('bg-amber-300', 'shadow-sm', 'scale-105');
+        } else {
+          btn.classList.remove('bg-amber-300', 'shadow-sm', 'scale-105');
+        }
+      });
+
+      const visuals = PET_VISUALS[pet.type] || PET_VISUALS.dog;
+      document.getElementById('pet-visual').textContent = visuals[stageIdx] || '🥚';
+
+      // 부위별 장착 아이템 캐릭터에 적용
+      const eq = pet.equippedItems || { head: null, face: null, prop: null, bg: null };
+      const headItem = SHOP_ITEMS.find(i => i.id === eq.head);
+      const faceItem = SHOP_ITEMS.find(i => i.id === eq.face);
+      const propItem = SHOP_ITEMS.find(i => i.id === eq.prop);
+      const bgItem = SHOP_ITEMS.find(i => i.id === eq.bg);
+
+      document.getElementById('pet-slot-head').textContent = headItem ? headItem.icon : '';
+
+      const faceEl = document.getElementById('pet-slot-face');
+      faceEl.textContent = faceItem ? faceItem.icon : '';
+      if (faceItem && faceItem.pos === 'neck') {
+        faceEl.className = 'absolute bottom-3 sm:bottom-4 text-3xl sm:text-4xl z-20 drop-shadow-md transition-all pointer-events-none';
+      } else {
+        faceEl.className = 'absolute top-6 sm:top-7 text-3xl sm:text-4xl z-20 drop-shadow-md transition-all pointer-events-none';
+      }
+
+      document.getElementById('pet-slot-prop').textContent = propItem ? propItem.icon : '';
+
+      // 배경 테마 적용
+      const stageArea = document.getElementById('pet-stage-area');
+      const baseStageClasses = 'relative rounded-3xl bg-gradient-to-b border-2 border-amber-200/80 h-64 sm:h-72 flex flex-col items-center justify-center overflow-hidden cursor-pointer select-none transition-colors duration-500 ';
+      const bgClass = bgItem ? bgItem.bgClass : 'from-sky-100 via-amber-50 to-emerald-100';
+      stageArea.className = baseStageClasses + bgClass;
+
+      const decor = bgItem ? bgItem.decor : ['☁️', '✨', '🌱', '🌼'];
+      document.getElementById('pet-bg-decor-1').textContent = decor[0];
+      document.getElementById('pet-bg-decor-2').textContent = decor[1];
+      document.getElementById('pet-bg-decor-3').textContent = decor[2];
+      document.getElementById('pet-bg-decor-4').textContent = decor[3];
+
+      const shadowEl = document.getElementById('pet-shadow');
+      shadowEl.className = (bgItem && bgItem.isDark)
+        ? 'w-24 h-4 bg-white/20 rounded-full blur-[2px] mt-2'
+        : 'w-24 h-4 bg-emerald-900/15 rounded-full blur-[2px] mt-2';
+
+      // 장착 요약 바 & 모두 벗기 버튼
+      const equippedList = [headItem, faceItem, propItem, bgItem].filter(Boolean);
+      const summaryEl = document.getElementById('pet-equipped-summary');
+      const unequipBtn = document.getElementById('btn-unequip-all');
+      if (equippedList.length > 0) {
+        summaryEl.innerHTML = `<span>장착중: ${equippedList.map(i => `${i.icon} ${i.name}`).join(' · ')}</span>`;
+        unequipBtn.classList.remove('hidden');
+      } else {
+        summaryEl.innerHTML = `<span>장착중: 없음 (아이템을 골라 꾸며보세요!)</span>`;
+        unequipBtn.classList.add('hidden');
+      }
+
+      // 카테고리 필터 버튼 스타일 업데이트
+      document.querySelectorAll('.shop-cat-btn').forEach(btn => {
+        if (btn.dataset.shopCat === activeShopCategory) {
+          btn.classList.add('bg-amber-400', 'text-amber-950', 'shadow-xs');
+          btn.classList.remove('bg-amber-50', 'text-amber-800');
+        } else {
+          btn.classList.remove('bg-amber-400', 'text-amber-950', 'shadow-xs');
+          btn.classList.add('bg-amber-50', 'text-amber-800');
+        }
+      });
+
+      const filteredItems = activeShopCategory === 'all'
+        ? SHOP_ITEMS
+        : SHOP_ITEMS.filter(item => item.category === activeShopCategory);
+
+      const shopGrid = document.getElementById('pet-shop-grid');
+      shopGrid.innerHTML = filteredItems.map(item => {
+        const owned = pet.ownedItems.includes(item.id);
+        const equipped = eq[item.category] === item.id;
+        let statusBadge = `<span class="text-xs font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">⭐ ${item.price}</span>`;
+        let borderClass = 'border-amber-200 bg-white hover:bg-amber-50';
+
+        if (equipped) {
+          statusBadge = `<span class="text-xs font-bold text-white bg-emerald-500 px-2 py-0.5 rounded-full">장착중</span>`;
+          borderClass = 'border-emerald-400 bg-emerald-50';
+        } else if (owned) {
+          statusBadge = `<span class="text-xs font-bold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-full">보유중 · 착용</span>`;
+          borderClass = 'border-sky-300 bg-sky-50/50 hover:bg-sky-50';
+        }
+
+        return `
+          <button data-item-id="${item.id}" class="shop-item-btn relative p-3 rounded-2xl border-2 ${borderClass} flex flex-col items-center justify-center gap-1 transition active:scale-95 shadow-xs">
+            <span class="absolute top-1.5 left-2 text-[10px] font-bold text-amber-700/70">${CATEGORY_LABELS[item.category]}</span>
+            <span class="text-3xl mt-1">${item.icon}</span>
+            <span class="font-title text-sm text-amber-950 leading-tight">${item.name}</span>
+            ${statusBadge}
+          </button>
+        `;
+      }).join('');
+
+      shopGrid.querySelectorAll('.shop-item-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleShopItemClick(btn.dataset.itemId));
+      });
+    }
+
+    function spawnPetParticle(emoji) {
+      const stage = document.getElementById('pet-stage-area');
+      const el = document.createElement('div');
+      el.className = 'floating-particle text-3xl';
+      el.textContent = emoji;
+      el.style.left = `${40 + Math.random() * 20}%`;
+      el.style.top = `${45 + Math.random() * 15}%`;
+      stage.appendChild(el);
+      setTimeout(() => el.remove(), 1100);
+    }
+
+    function triggerPetBounce(speechText) {
+      const wrap = document.getElementById('pet-character-wrap');
+      const bubble = document.getElementById('pet-speech-bubble');
+      if (speechText) bubble.textContent = speechText;
+      wrap.classList.remove('animate-pet-bounce');
+      void wrap.offsetWidth;
+      wrap.classList.add('animate-pet-bounce');
+    }
+
+    function performPetAction(cost, hungerDelta, happyDelta, expDelta, particleEmoji, speechText) {
+      if (state.stars < cost) {
+        playSound('error');
+        showDialog({
+          icon: '⭐',
+          title: '별이 조금 부족해요!',
+          message: `이 활동을 하려면 별 ${cost}개가 필요해요.\n책을 읽고 별을 모아볼까요?`
+        });
+        return;
+      }
+
+      const pet = state.pet;
+      const prevStage = getPetStageIndex(pet.level);
+      state.stars -= cost;
+      pet.hunger = Math.min(100, pet.hunger + hungerDelta);
+      pet.happiness = Math.min(100, pet.happiness + happyDelta);
+      pet.exp += expDelta;
+
+      let leveledUp = false;
+      while (pet.exp >= getRequiredExp(pet.level)) {
+        pet.exp -= getRequiredExp(pet.level);
+        pet.level += 1;
+        leveledUp = true;
+      }
+
+      const newStage = getPetStageIndex(pet.level);
+      saveState();
+      renderHeader();
+      renderPet();
+
+      spawnPetParticle(particleEmoji);
+      triggerPetBounce(leveledUp ? `야호! Lv.${pet.level}이 되었어요! 🎉` : speechText);
+
+      if (leveledUp) {
+        playSound('levelup');
+        launchConfetti(80);
+        if (newStage > prevStage) {
+          showCelebrate({
+            emoji: (PET_VISUALS[pet.type] || PET_VISUALS.dog)[newStage],
+            title: `${pet.name}가 진화했어요!`,
+            message: `축하해요! ${pet.name}가 ${newStage + 1}단계 [${PET_STAGE_NAMES[newStage]}] 모습으로 성장했어요!`,
+            rewards: [`Lv.${pet.level} 달성`, `${PET_STAGE_NAMES[newStage]} 진화!`]
+          });
+        }
+      } else {
+        playSound('pop');
+      }
+    }
+
+    async function handleShopItemClick(itemId) {
+      const item = SHOP_ITEMS.find(i => i.id === itemId);
+      if (!item) return;
+
+      const pet = state.pet;
+      if (!pet.equippedItems) {
+        pet.equippedItems = { head: null, face: null, prop: null, bg: null };
+      }
+
+      if (pet.ownedItems.includes(item.id)) {
+        const isAlreadyEquipped = pet.equippedItems[item.category] === item.id;
+        pet.equippedItems[item.category] = isAlreadyEquipped ? null : item.id;
+        playSound('pop');
+        saveState();
+        renderPet();
+        spawnPetParticle(isAlreadyEquipped ? '✨' : item.icon);
+        triggerPetBounce(isAlreadyEquipped ? `${item.name} 잠깐 벗어둘게!` : `${item.name} 어때? 잘 어울리지? ✨`);
+        return;
+      }
+
+      if (state.stars < item.price) {
+        playSound('error');
+        showDialog({
+          icon: item.icon,
+          title: '별이 부족해요!',
+          message: `[${item.name}] 아이템은 별 ${item.price}개가 필요해요.\n책을 읽고 별을 모아보세요!`
+        });
+        return;
+      }
+
+      const ok = await showDialog({
+        icon: item.icon,
+        title: `${item.name} 구매할까요?`,
+        message: `별 ${item.price}개를 사용해서 [${item.name}]을(를) 구매하고 바로 캐릭터에 적용할까요?`,
+        showCancel: true
+      });
+      if (!ok) return;
+
+      state.stars -= item.price;
+      pet.ownedItems.push(item.id);
+      pet.equippedItems[item.category] = item.id;
+      saveState();
+      renderHeader();
+      renderPet();
+      playSound('success');
+      launchConfetti(45);
+      spawnPetParticle(item.icon);
+      triggerPetBounce(`와아! ${item.name} 선물 고마워! 💖`);
+    }
+
+    /*************************************************************************
+     * 8. 쿠폰함 & 100별 보상 & 보호자 코드(9522) 로직
+     *************************************************************************/
+    function renderCoupons() {
+      const pct = Math.min(100, (state.couponStarProgress / COUPON_STAR_GOAL) * 100);
+      const remain = Math.max(0, COUPON_STAR_GOAL - state.couponStarProgress);
+
+      document.getElementById('coupon-gauge-current').textContent = state.couponStarProgress;
+      document.getElementById('coupon-gauge-remain').textContent = remain;
+      document.getElementById('coupon-gauge-bar').style.width = `${pct}%`;
+
+      const banner = document.getElementById('pending-coupon-banner');
+      if (state.pendingCoupons > 0) {
+        document.getElementById('pending-coupon-count').textContent = state.pendingCoupons;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      const unused = state.coupons.filter(c => !c.usedAt).slice().reverse();
+      const used = state.coupons.filter(c => !!c.usedAt).slice().reverse();
+
+      document.getElementById('unused-coupon-count').textContent = unused.length;
+      document.getElementById('used-coupon-count').textContent = used.length;
+
+      const unusedListEl = document.getElementById('unused-coupons-list');
+      if (unused.length === 0) {
+        unusedListEl.innerHTML = `
+          <div class="md:col-span-2 bg-white/80 rounded-3xl p-8 border-2 border-dashed border-amber-200 text-center space-y-2">
+            <div class="text-4xl">🎫</div>
+            <div class="font-title text-lg text-amber-900">사용 가능한 쿠폰이 아직 없어요</div>
+            <p class="text-xs sm:text-sm text-amber-700/80">책을 읽고 별을 100개 모으면 간식 쿠폰이나 문구점 쿠폰을 받을 수 있어요!</p>
+          </div>
+        `;
+      } else {
+        unusedListEl.innerHTML = unused.map(c => {
+          const isSnack = c.type === 'snack';
+          const bgClass = isSnack
+            ? 'bg-gradient-to-r from-amber-50 to-orange-50 border-amber-300'
+            : 'bg-gradient-to-r from-sky-50 to-indigo-50 border-sky-300';
+          const btnClass = isSnack
+            ? 'bg-amber-400 hover:bg-amber-500 text-amber-950 border-amber-600'
+            : 'bg-sky-500 hover:bg-sky-600 text-white border-sky-700';
+
+          return `
+            <div class="ticket-card border-2 ${bgClass} p-4 sm:p-5 shadow-sm flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-14 h-14 rounded-2xl bg-white border border-amber-200 flex items-center justify-center text-3xl shrink-0 shadow-xs">
+                  ${c.icon}
+                </div>
+                <div class="min-w-0">
+                  <div class="font-title text-xl text-amber-950 truncate">${escapeHtml(c.name)}</div>
+                  <div class="text-xs font-bold text-amber-700/80 mt-0.5">발급일: ${formatDisplayDate(c.issuedAt)}</div>
+                </div>
+              </div>
+              <button type="button" data-use-coupon-id="${c.id}" class="btn-use-coupon px-4 py-2.5 rounded-2xl font-title text-base border-b-4 active:scale-95 shrink-0 shadow-xs transition ${btnClass}">
+                사용하기
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        unusedListEl.querySelectorAll('.btn-use-coupon').forEach(btn => {
+          btn.addEventListener('click', () => openPinModal(btn.dataset.useCouponId));
+        });
+      }
+
+      const usedListEl = document.getElementById('used-coupons-list');
+      if (used.length === 0) {
+        usedListEl.innerHTML = `
+          <div class="md:col-span-2 bg-white/50 rounded-3xl p-6 border border-amber-200/70 text-center text-xs sm:text-sm text-amber-700/70 font-medium">
+            아직 사용한 쿠폰이 없어요.
+          </div>
+        `;
+      } else {
+        usedListEl.innerHTML = used.map(c => `
+          <div class="ticket-card border-2 border-slate-200 bg-slate-100/90 p-4 sm:p-5 flex items-center justify-between gap-3 opacity-85">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="w-14 h-14 rounded-2xl bg-white/80 border border-slate-200 flex items-center justify-center text-3xl grayscale shrink-0">
+                ${c.icon}
+              </div>
+              <div class="min-w-0">
+                <div class="font-title text-xl text-slate-600 line-through truncate">${escapeHtml(c.name)}</div>
+                <div class="text-xs font-bold text-slate-500 mt-0.5">발급일: ${formatDisplayDate(c.issuedAt)}</div>
+                <div class="text-xs font-bold text-emerald-700 mt-0.5">사용일: ${formatDisplayDate(c.usedAt)}</div>
+              </div>
+            </div>
+            <span class="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-600 font-title text-sm border border-slate-300 shrink-0 -rotate-6">
+              사용 완료
+            </span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function openCouponSelectModal() {
+      if (state.pendingCoupons <= 0) return;
+      document.getElementById('modal-coupon-select').classList.remove('hidden');
+    }
+
+    function claimCoupon(typeKey) {
+      if (state.pendingCoupons <= 0) return;
+      const meta = COUPON_TYPES[typeKey];
+      if (!meta) return;
+
+      state.pendingCoupons -= 1;
+      state.coupons.push({
+        id: 'cp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        type: meta.type,
+        name: meta.name,
+        icon: meta.icon,
+        issuedAt: getTodayStr(),
+        usedAt: null
+      });
+
+      saveState();
+      renderHeader();
+      renderCoupons();
+      document.getElementById('modal-coupon-select').classList.add('hidden');
+      playSound('success');
+      launchConfetti(85);
+
+      if (state.pendingCoupons > 0) {
+        setTimeout(() => openCouponSelectModal(), 350);
+      } else {
+        showDialog({
+          icon: meta.icon,
+          title: `${meta.name} 발급 완료!`,
+          message: `쿠폰함에 [${meta.name}]이(가) 차곡차곡 저장되었어요.\n사용할 때 보호자님과 함께 [쿠폰함]에서 눌러보세요!`
+        });
+      }
+    }
+
+    function openPinModal(couponId) {
+      const coupon = state.coupons.find(c => c.id === couponId && !c.usedAt);
+      if (!coupon) return;
+      currentPinCouponId = couponId;
+      currentPinInput = '';
+      document.getElementById('pin-coupon-info').textContent = `${coupon.icon} ${coupon.name} 사용하기`;
+      document.getElementById('pin-error-msg').textContent = '';
+      renderPinDots();
+      document.getElementById('modal-guardian-pin').classList.remove('hidden');
+    }
+
+    function renderPinDots() {
+      const dots = document.querySelectorAll('#pin-dots-wrap .pin-dot');
+      dots.forEach((dot, idx) => {
+        if (idx < currentPinInput.length) {
+          dot.textContent = '●';
+          dot.classList.add('border-amber-500', 'bg-amber-50');
+        } else {
+          dot.textContent = '';
+          dot.classList.remove('border-amber-500', 'bg-amber-50');
+        }
+      });
+    }
+
+    function handlePinKey(key) {
+      const errEl = document.getElementById('pin-error-msg');
+      errEl.textContent = '';
+
+      if (key === 'clear') {
+        currentPinInput = '';
+        renderPinDots();
+        return;
+      }
+      if (key === 'back') {
+        currentPinInput = currentPinInput.slice(0, -1);
+        renderPinDots();
+        return;
+      }
+      if (currentPinInput.length >= 4) return;
+
+      currentPinInput += key;
+      playTone(660, 0.05, 'sine', 0, 0.08);
+      renderPinDots();
+
+      if (currentPinInput.length === 4) {
+        if (currentPinInput === GUARDIAN_PIN) {
+          const coupon = state.coupons.find(c => c.id === currentPinCouponId);
+          if (coupon) {
+            coupon.usedAt = getTodayStr();
+            saveState();
+            renderHeader();
+            renderCoupons();
+            document.getElementById('modal-guardian-pin').classList.add('hidden');
+            playSound('success');
+            launchConfetti(60);
+            showDialog({
+              icon: '✅',
+              title: '쿠폰 사용 완료!',
+              message: `[${coupon.name}] 사용이 완료되었습니다.\n사용일: ${formatDisplayDate(coupon.usedAt)}`
+            });
+          }
+        } else {
+          playSound('error');
+          errEl.textContent = '보호자 코드가 올바르지 않습니다.';
+          const wrap = document.getElementById('pin-dots-wrap');
+          wrap.classList.remove('animate-shake');
+          void wrap.offsetWidth;
+          wrap.classList.add('animate-shake');
+          setTimeout(() => {
+            currentPinInput = '';
+            renderPinDots();
+          }, 380);
+        }
+      }
+    }
+
+    /*************************************************************************
+     * 9. 표지 이미지 리사이징 및 Tesseract.js OCR
+     *************************************************************************/
+    function resizeImageToBase64(file, maxWidth = 240, quality = 0.7) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function runOcrOnCover() {
+      if (!tempCoverDataUrl) return;
+      if (typeof Tesseract === 'undefined') {
+        showDialog({
+          icon: '⚠️',
+          title: '자동 인식 준비 중',
+          message: '인터넷 연결을 확인하거나 책 제목을 직접 입력해 주세요.'
+        });
+        return;
+      }
+
+      const btn = document.getElementById('btn-ocr-title');
+      const progressWrap = document.getElementById('ocr-progress-wrap');
+      const statusText = document.getElementById('ocr-status-text');
+      const percentText = document.getElementById('ocr-percent-text');
+      const progressBar = document.getElementById('ocr-progress-bar');
+
+      btn.disabled = true;
+      progressWrap.classList.remove('hidden');
+      statusText.textContent = '글자를 읽고 있어요...';
+      percentText.textContent = '0%';
+      progressBar.style.width = '0%';
+
+      try {
+        const result = await Tesseract.recognize(tempCoverDataUrl, 'kor+eng', {
+          logger: (m) => {
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              const pct = Math.round(m.progress * 100);
+              percentText.textContent = `${pct}%`;
+              progressBar.style.width = `${pct}%`;
+            }
+          }
+        });
+
+        const rawText = (result.data && result.data.text) ? result.data.text : '';
+        const cleaned = rawText
+          .split('\n')
+          .map(line => line.trim())
+          .filter(line => line.length >= 2)
+          .slice(0, 2)
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        if (cleaned) {
+          document.getElementById('input-book-title').value = cleaned;
+          statusText.textContent = '인식 완료! 필요하면 제목을 수정해 주세요.';
+        } else {
+          statusText.textContent = '글자를 찾지 못했어요. 직접 입력해 주세요.';
+        }
+      } catch (err) {
+        console.error('OCR 오류:', err);
+        statusText.textContent = '인식에 실패했어요. 제목을 직접 입력해 주세요.';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    /*************************************************************************
+     * 10. 책 등록 / 상세 / 반복 읽기 / 수정 / 삭제 모달 제어
+     *************************************************************************/
+    function resetAddBookModal() {
+      tempCoverDataUrl = null;
+      selectedReaction = '😍';
+      document.getElementById('add-modal-lang-label').textContent = activeLang === 'ko' ? '한글책' : '영어책';
+      document.getElementById('input-book-title').value = '';
+      document.getElementById('input-book-cover').value = '';
+      document.getElementById('add-cover-img').src = '';
+      document.getElementById('add-cover-img').classList.add('hidden');
+      document.getElementById('add-cover-placeholder').classList.remove('hidden');
+      document.getElementById('btn-clear-cover').classList.add('hidden');
+      document.getElementById('btn-ocr-title').disabled = true;
+      document.getElementById('ocr-progress-wrap').classList.add('hidden');
+
+      updateReactionButtons('.reaction-btn', 'reaction', selectedReaction);
+    }
+
+    function updateReactionButtons(selector, dataKey, currentVal) {
+      document.querySelectorAll(selector).forEach(btn => {
+        if (btn.dataset[dataKey] === currentVal) {
+          btn.classList.add('border-amber-400', 'bg-amber-100');
+          btn.classList.remove('border-amber-200', 'bg-white');
+        } else {
+          btn.classList.remove('border-amber-400', 'bg-amber-100');
+          btn.classList.add('border-amber-200', 'bg-white');
+        }
+      });
+    }
+
+    function showCelebrate({ emoji = '🎉', title = '', message = '', rewards = [] }) {
+      document.getElementById('celebrate-emoji').textContent = emoji;
+      document.getElementById('celebrate-title').textContent = title;
+      document.getElementById('celebrate-message').textContent = message;
+      document.getElementById('celebrate-rewards').innerHTML = rewards.map(r => `
+        <span class="px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-bold text-xs sm:text-sm">${escapeHtml(r)}</span>
+      `).join('');
+      document.getElementById('modal-celebrate').classList.remove('hidden');
+    }
+
+    function submitNewBook() {
+      const titleInput = document.getElementById('input-book-title');
+      const title = titleInput.value.trim();
+      if (!title) {
+        playSound('error');
+        showDialog({
+          icon: '✏️',
+          title: '책 제목을 입력해 주세요!',
+          message: '책장에 꽂을 책의 제목을 입력해 주세요.'
+        });
+        return;
+      }
+
+      const color = PASTEL_COLORS[Math.floor(Math.random() * PASTEL_COLORS.length)];
+      const newBook = {
+        id: 'bk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title,
+        cover: tempCoverDataUrl,
+        color,
+        reaction: selectedReaction,
+        readCount: 1,
+        createdAt: getTodayStr()
+      };
+
+      state.books[activeLang].push(newBook);
+
+      const isFirstToday = checkAndUpdateStreak();
+      let totalEarned = 10;
+      const rewards = ['+10⭐ 새 책 등록'];
+
+      if (isFirstToday) {
+        totalEarned += 5;
+        rewards.push(`+5⭐ 오늘 첫 독서 (🔥 ${state.streak}일 연속)`);
+      }
+
+      const earnedCoupons = awardReadingStars(totalEarned);
+      if (earnedCoupons > 0) {
+        rewards.push(`🎫 100별 쿠폰 ${earnedCoupons}장 획득!`);
+        pendingCouponOpenAfterCelebrate = true;
+      }
+
+      saveState();
+      renderHeader();
+      renderBookshelf();
+      renderCoupons();
+      document.getElementById('modal-add-book').classList.add('hidden');
+
+      playSound('success');
+      launchConfetti(90);
+
+      const msg = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+      const countNow = state.books[activeLang].length;
+      const langLabel = activeLang === 'ko' ? '한글책' : '영어책';
+
+      showCelebrate({
+        emoji: selectedReaction,
+        title: `${langLabel} ${countNow}번째 책 완성!`,
+        message: msg,
+        rewards
+      });
+    }
+
+    function openBookDetail(bookId) {
+      const book = (state.books[activeLang] || []).find(b => b.id === bookId);
+      if (!book) return;
+
+      currentDetailBookId = bookId;
+      currentDetailReaction = book.reaction || '😍';
+
+      const coverBox = document.getElementById('detail-book-cover');
+      if (book.cover) {
+        coverBox.innerHTML = `<img src="${book.cover}" alt="${escapeHtml(book.title)}" class="w-full h-full object-cover" />`;
+      } else {
+        coverBox.innerHTML = `
+          <div class="w-full h-full flex flex-col items-center justify-center p-2 text-center" style="background-color:${book.color || '#FFD6A5'};">
+            <div class="text-2xl">📖</div>
+            <div class="font-title text-xs text-amber-950 line-clamp-3 mt-1">${escapeHtml(book.title)}</div>
+          </div>
+        `;
+      }
+
+      document.getElementById('detail-read-count').textContent = book.readCount || 1;
+      document.getElementById('detail-title-input').value = book.title;
+      updateReactionButtons('.detail-reaction-btn', 'detailReaction', currentDetailReaction);
+
+      document.getElementById('modal-book-detail').classList.remove('hidden');
+    }
+
+    function repeatReadBook() {
+      const book = (state.books[activeLang] || []).find(b => b.id === currentDetailBookId);
+      if (!book) return;
+
+      book.readCount = (book.readCount || 1) + 1;
+      const isFirstToday = checkAndUpdateStreak();
+      let totalEarned = 5;
+      const rewards = [`x${book.readCount} 반복 읽기!`, '+5⭐ 보너스 별'];
+
+      if (isFirstToday) {
+        totalEarned += 5;
+        rewards.push(`+5⭐ 오늘 첫 독서 (🔥 ${state.streak}일 연속)`);
+      }
+
+      const earnedCoupons = awardReadingStars(totalEarned);
+      if (earnedCoupons > 0) {
+        rewards.push(`🎫 100별 쿠폰 ${earnedCoupons}장 획득!`);
+        pendingCouponOpenAfterCelebrate = true;
+      }
+
+      saveState();
+      renderHeader();
+      renderBookshelf();
+      renderCoupons();
+      document.getElementById('modal-book-detail').classList.add('hidden');
+
+      playSound('success');
+      launchConfetti(70);
+
+      showCelebrate({
+        emoji: '🌟',
+        title: `벌써 ${book.readCount}번이나 읽었어요!`,
+        message: '좋아하는 책을 또 읽으면 상상력이 더 쑥쑥 자라나요!',
+        rewards
+      });
+    }
+
+    function saveBookEdit() {
+      const book = (state.books[activeLang] || []).find(b => b.id === currentDetailBookId);
+      if (!book) return;
+      const newTitle = document.getElementById('detail-title-input').value.trim();
+      if (!newTitle) {
+        playSound('error');
+        showDialog({ icon: '✏️', title: '제목 입력', message: '책 제목은 비워둘 수 없어요.' });
+        return;
+      }
+      book.title = newTitle;
+      book.reaction = currentDetailReaction;
+      saveState();
+      renderBookshelf();
+      document.getElementById('modal-book-detail').classList.add('hidden');
+      playSound('pop');
+    }
+
+    async function deleteBook() {
+      const ok = await showDialog({
+        icon: '🗑️',
+        title: '책을 삭제할까요?',
+        message: '이 책의 기록이 책장에서 사라집니다. 정말 삭제할까요?',
+        showCancel: true
+      });
+      if (!ok) return;
+
+      state.books[activeLang] = (state.books[activeLang] || []).filter(b => b.id !== currentDetailBookId);
+      saveState();
+      renderBookshelf();
+      document.getElementById('modal-book-detail').classList.add('hidden');
+      playSound('pop');
+    }
+
+    /*************************************************************************
+     * 11. 메인 탭 전환 및 이벤트 바인딩
+     *************************************************************************/
+    function switchMainTab(tabName) {
+      activeMainTab = tabName;
+      document.getElementById('view-bookshelf').classList.toggle('hidden', tabName !== 'bookshelf');
+      document.getElementById('view-pet').classList.toggle('hidden', tabName !== 'pet');
+      document.getElementById('view-coupons').classList.toggle('hidden', tabName !== 'coupons');
+
+      const map = {
+        bookshelf: 'nav-bookshelf',
+        pet: 'nav-pet',
+        coupons: 'nav-coupons'
+      };
+      Object.entries(map).forEach(([key, id]) => {
+        const btn = document.getElementById(id);
+        if (key === tabName) {
+          btn.classList.add('bg-white', 'text-amber-900', 'shadow-sm');
+          btn.classList.remove('text-amber-800/70');
+        } else {
+          btn.classList.remove('bg-white', 'text-amber-900', 'shadow-sm');
+          btn.classList.add('text-amber-800/70');
+        }
+      });
+
+      if (tabName === 'pet') renderPet();
+      if (tabName === 'coupons') renderCoupons();
+    }
+
+    function bindEvents() {
+      // 메인 탭 전환
+      document.getElementById('nav-bookshelf').addEventListener('click', () => switchMainTab('bookshelf'));
+      document.getElementById('nav-pet').addEventListener('click', () => switchMainTab('pet'));
+      document.getElementById('nav-coupons').addEventListener('click', () => switchMainTab('coupons'));
+      document.getElementById('btn-header-coupon-gauge').addEventListener('click', () => switchMainTab('coupons'));
+
+      // 한글책 / 영어책 탭 전환
+      document.getElementById('tab-lang-ko').addEventListener('click', () => {
+        activeLang = 'ko';
+        document.getElementById('tab-lang-ko').classList.add('bg-amber-400', 'text-amber-950', 'shadow-sm');
+        document.getElementById('tab-lang-ko').classList.remove('text-amber-800/70');
+        document.getElementById('tab-lang-en').classList.remove('bg-amber-400', 'text-amber-950', 'shadow-sm');
+        document.getElementById('tab-lang-en').classList.add('text-amber-800/70');
+        renderBookshelf();
+      });
+
+      document.getElementById('tab-lang-en').addEventListener('click', () => {
+        activeLang = 'en';
+        document.getElementById('tab-lang-en').classList.add('bg-amber-400', 'text-amber-950', 'shadow-sm');
+        document.getElementById('tab-lang-en').classList.remove('text-amber-800/70');
+        document.getElementById('tab-lang-ko').classList.remove('bg-amber-400', 'text-amber-950', 'shadow-sm');
+        document.getElementById('tab-lang-ko').classList.add('text-amber-800/70');
+        renderBookshelf();
+      });
+
+      // 책 등록 모달
+      document.getElementById('btn-add-book').addEventListener('click', () => {
+        resetAddBookModal();
+        document.getElementById('modal-add-book').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-add-modal').addEventListener('click', () => {
+        document.getElementById('modal-add-book').classList.add('hidden');
+      });
+
+      document.getElementById('input-book-cover').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          tempCoverDataUrl = await resizeImageToBase64(file, 240, 0.7);
+          const imgEl = document.getElementById('add-cover-img');
+          imgEl.src = tempCoverDataUrl;
+          imgEl.classList.remove('hidden');
+          document.getElementById('add-cover-placeholder').classList.add('hidden');
+          document.getElementById('btn-clear-cover').classList.remove('hidden');
+          document.getElementById('btn-ocr-title').disabled = false;
+        } catch (err) {
+          showDialog({ icon: '⚠️', title: '이미지 오류', message: '표지 사진을 불러오지 못했어요.' });
+        }
+      });
+
+      document.getElementById('btn-clear-cover').addEventListener('click', () => {
+        tempCoverDataUrl = null;
+        document.getElementById('input-book-cover').value = '';
+        document.getElementById('add-cover-img').src = '';
+        document.getElementById('add-cover-img').classList.add('hidden');
+        document.getElementById('add-cover-placeholder').classList.remove('hidden');
+        document.getElementById('btn-clear-cover').classList.add('hidden');
+        document.getElementById('btn-ocr-title').disabled = true;
+        document.getElementById('ocr-progress-wrap').classList.add('hidden');
+      });
+
+      document.getElementById('btn-ocr-title').addEventListener('click', runOcrOnCover);
+
+      document.querySelectorAll('.reaction-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedReaction = btn.dataset.reaction;
+          updateReactionButtons('.reaction-btn', 'reaction', selectedReaction);
+        });
+      });
+
+      document.getElementById('btn-submit-book').addEventListener('click', submitNewBook);
+
+      // 책 상세 모달
+      document.getElementById('btn-close-detail-modal').addEventListener('click', () => {
+        document.getElementById('modal-book-detail').classList.add('hidden');
+      });
+      document.querySelectorAll('.detail-reaction-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentDetailReaction = btn.dataset.detailReaction;
+          updateReactionButtons('.detail-reaction-btn', 'detailReaction', currentDetailReaction);
+        });
+      });
+      document.getElementById('btn-repeat-read').addEventListener('click', repeatReadBook);
+      document.getElementById('btn-save-book-edit').addEventListener('click', saveBookEdit);
+      document.getElementById('btn-delete-book').addEventListener('click', deleteBook);
+
+      // 축하 모달 닫기
+      document.getElementById('btn-close-celebrate').addEventListener('click', () => {
+        document.getElementById('modal-celebrate').classList.add('hidden');
+        if (pendingCouponOpenAfterCelebrate && state.pendingCoupons > 0) {
+          pendingCouponOpenAfterCelebrate = false;
+          openCouponSelectModal();
+        }
+      });
+
+      // 펫 상호작용
+      document.getElementById('pet-stage-area').addEventListener('click', () => {
+        const speech = PET_SPEECHES[Math.floor(Math.random() * PET_SPEECHES.length)];
+        playSound('pop');
+        spawnPetParticle('💖');
+        triggerPetBounce(speech);
+      });
+
+      document.getElementById('btn-pet-feed').addEventListener('click', () => {
+        performPetAction(5, 25, 5, 15, '🍎', '냠냠! 정말 맛있어요! 😋');
+      });
+      document.getElementById('btn-pet-play').addEventListener('click', () => {
+        performPetAction(5, -5, 25, 15, '🎾', '신난다! 같이 노니까 너무 재밌어! 🎵');
+      });
+      document.getElementById('btn-pet-treat').addEventListener('click', () => {
+        performPetAction(15, 40, 40, 50, '🍰', '우와~ 특식이다! 힘이 불끈불끈! ✨');
+      });
+
+      document.querySelectorAll('.pet-type-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.pet.type = btn.dataset.petType;
+          saveState();
+          renderPet();
+          playSound('pop');
+          triggerPetBounce('짜잔! 변신 완료! ✨');
+        });
+      });
+
+      // 꾸미기 상점 카테고리 필터 & 모두 벗기
+      document.querySelectorAll('.shop-cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeShopCategory = btn.dataset.shopCat;
+          renderPet();
+        });
+      });
+
+      document.getElementById('btn-unequip-all').addEventListener('click', () => {
+        state.pet.equippedItems = { head: null, face: null, prop: null, bg: null };
+        saveState();
+        renderPet();
+        playSound('pop');
+        triggerPetBounce('시원하게 다 벗었어! 또 꾸며줘! 😊');
+      });
+
+      document.getElementById('btn-edit-pet-name').addEventListener('click', async () => {
+        const res = await showDialog({
+          icon: '✏️',
+          title: '펫 이름 바꾸기',
+          message: '우리 펫의 새로운 이름을 지어주세요!',
+          showCancel: true,
+          inputValue: state.pet.name,
+          inputPlaceholder: '예: 몽이, 코코, 두부'
+        });
+        if (typeof res === 'string' && res.trim()) {
+          state.pet.name = res.trim().slice(0, 12);
+          saveState();
+          renderPet();
+          playSound('pop');
+        }
+      });
+
+      // 쿠폰 선택 모달 & 보호자 코드 모달
+      document.getElementById('btn-claim-pending-coupon').addEventListener('click', openCouponSelectModal);
+      document.getElementById('btn-close-coupon-select').addEventListener('click', () => {
+        document.getElementById('modal-coupon-select').classList.add('hidden');
+      });
+      document.querySelectorAll('.coupon-choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => claimCoupon(btn.dataset.couponType));
+      });
+
+      document.getElementById('btn-close-pin-modal').addEventListener('click', () => {
+        document.getElementById('modal-guardian-pin').classList.add('hidden');
+      });
+      document.querySelectorAll('.pin-key-btn').forEach(btn => {
+        btn.addEventListener('click', () => handlePinKey(btn.dataset.pinKey));
+      });
+
+      // 커스텀 다이얼로그 버튼
+      document.getElementById('dialog-btn-cancel').addEventListener('click', () => closeDialog(false));
+      document.getElementById('dialog-btn-ok').addEventListener('click', () => {
+        const inputEl = document.getElementById('dialog-input');
+        if (!inputEl.classList.contains('hidden')) {
+          closeDialog(inputEl.value);
+        } else {
+          closeDialog(true);
+        }
+      });
+
+      // 설정 모달 (백업 / 복원 / 초기화)
+      document.getElementById('btn-open-settings').addEventListener('click', () => {
+        document.getElementById('modal-settings').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-settings').addEventListener('click', () => {
+        document.getElementById('modal-settings').classList.add('hidden');
+      });
+
+      document.getElementById('btn-backup-json').addEventListener('click', () => {
+        const dataStr = JSON.stringify(state, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `reading_bookshelf_backup_${getTodayStr()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        playSound('pop');
+      });
+
+      document.getElementById('input-restore-json').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            state = normalizeState(parsed);
+            saveState();
+            renderHeader();
+            renderBookshelf();
+            renderPet();
+            renderCoupons();
+            document.getElementById('modal-settings').classList.add('hidden');
+            showDialog({ icon: '✅', title: '복원 완료!', message: '백업 파일에서 독서 기록과 펫, 쿠폰함을 성공적으로 불러왔어요.' });
+          } catch (err) {
+            showDialog({ icon: '⚠️', title: '복원 실패', message: '올바른 백업 JSON 파일이 아닙니다.' });
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-reset-all').addEventListener('click', async () => {
+        const ok = await showDialog({
+          icon: '⚠️',
+          title: '정말 초기화할까요?',
+          message: '모든 책장 기록, 펫, 쿠폰함이 영구적으로 삭제됩니다.\n먼저 백업을 권장해요!',
+          showCancel: true
+        });
+        if (!ok) return;
+        state = createDefaultState();
+        saveState();
+        renderHeader();
+        renderBookshelf();
+        renderPet();
+        renderCoupons();
+        document.getElementById('modal-settings').classList.add('hidden');
+        playSound('pop');
+      });
+
+      window.addEventListener('resize', resizeConfettiCanvas);
+    }
+
+    /*************************************************************************
+     * 12. 앱 초기화
+     *************************************************************************/
+    window.onload = function () {
+      resizeConfettiCanvas();
+      loadState();
+      bindEvents();
+      renderHeader();
+      renderBookshelf();
+      renderPet();
+      renderCoupons();
+    };
+  </script>
+</body>
+</html>
