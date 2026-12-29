@@ -298,8 +298,8 @@
             </div>
           </div>
           <div class="text-right bg-amber-50 px-3.5 py-2 rounded-2xl border border-amber-200">
-            <div class="text-xs text-amber-700 font-medium">총 누적 읽기</div>
-            <div class="font-title text-xl text-amber-900"><span id="gauge-total-reads">0</span>회</div>
+            <div class="text-xs text-amber-700 font-medium">다음 10권 등록 보너스까지</div>
+            <div class="font-title text-xl text-amber-900"><span id="gauge-registration-progress">0</span>/10권</div>
           </div>
         </div>
 
@@ -641,13 +641,13 @@
 
         <!-- 등록 완료 버튼 -->
         <button id="btn-submit-book" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 active:scale-95 text-white font-title text-xl shadow-md border-b-4 border-emerald-700 transition">
-          책장에 꽂기! (+10⭐)
+          책장에 꽂기! (+1⭐)
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== [모달 2: 책 상세 & 반복 읽기] ==================== -->
+  <!-- ==================== [모달 2: 책 상세] ==================== -->
   <div id="modal-book-detail" class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
     <div class="modal-pop bg-[#FFFDF8] w-full max-w-md rounded-3xl border-4 border-amber-300 shadow-2xl overflow-hidden">
       <div class="bg-amber-100 px-5 py-3.5 flex items-center justify-between border-b-2 border-amber-200">
@@ -660,9 +660,6 @@
           <!-- 책 표지 미리보기 -->
           <div id="detail-book-cover" class="w-24 h-32 rounded-xl shadow-md shrink-0 overflow-hidden relative border-2 border-amber-200"></div>
           <div class="flex-1 min-w-0 space-y-2">
-            <div class="inline-flex items-center gap-1.5 bg-orange-100 text-orange-800 px-3 py-1 rounded-full text-xs font-bold">
-              <span>📖</span> 총 <span id="detail-read-count" class="text-sm">1</span>번 읽었어요!
-            </div>
             <input id="detail-title-input" type="text" class="w-full px-3 py-2 rounded-xl border-2 border-amber-200 focus:border-amber-500 focus:outline-none font-bold text-amber-950 text-base" />
             <div class="flex items-center gap-1.5">
               <span class="text-xs font-bold text-amber-700">느낌:</span>
@@ -672,11 +669,6 @@
             </div>
           </div>
         </div>
-
-        <!-- 또 읽었어요! 버튼 -->
-        <button id="btn-repeat-read" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 active:scale-95 text-amber-950 font-title text-xl shadow-md border-b-4 border-orange-600 flex items-center justify-center gap-2 transition">
-          <span>📖</span> 또 읽었어요! (+5⭐)
-        </button>
 
         <!-- 수정 저장 & 삭제 -->
         <div class="flex gap-2 pt-1">
@@ -786,7 +778,7 @@
     </div>
   </div>
 
-  <!-- ==================== [모달 7: 보호자 코드(9522) 확인] ==================== -->
+  <!-- ==================== [모달 7: 보호자 코드 확인] ==================== -->
   <div id="modal-guardian-pin" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="modal-pop bg-[#FFFDF8] w-full max-w-sm rounded-3xl border-4 border-amber-300 shadow-2xl overflow-hidden">
       <div class="bg-amber-100 px-5 py-3.5 flex items-center justify-between border-b-2 border-amber-200">
@@ -798,14 +790,16 @@
         <div id="pin-coupon-info" class="bg-amber-50 border border-amber-200 rounded-2xl py-2.5 px-3 text-sm font-bold text-amber-900">
           🍪 간식 쿠폰 사용하기
         </div>
-        <p class="text-xs sm:text-sm text-amber-800 font-medium">보호자 코드 4자리를 입력해 주세요.</p>
+        <p class="text-xs sm:text-sm text-amber-800 font-medium">보호자 코드 6자리를 입력해 주세요.</p>
 
-        <!-- 4자리 마스킹 입력 표시 -->
-        <div id="pin-dots-wrap" class="flex justify-center gap-3 py-1">
-          <div class="pin-dot w-12 h-12 rounded-2xl border-2 border-amber-300 bg-white flex items-center justify-center text-2xl text-amber-900 font-bold shadow-inner"></div>
-          <div class="pin-dot w-12 h-12 rounded-2xl border-2 border-amber-300 bg-white flex items-center justify-center text-2xl text-amber-900 font-bold shadow-inner"></div>
-          <div class="pin-dot w-12 h-12 rounded-2xl border-2 border-amber-300 bg-white flex items-center justify-center text-2xl text-amber-900 font-bold shadow-inner"></div>
-          <div class="pin-dot w-12 h-12 rounded-2xl border-2 border-amber-300 bg-white flex items-center justify-center text-2xl text-amber-900 font-bold shadow-inner"></div>
+        <!-- 6자리 마스킹 입력 표시 -->
+        <div id="pin-dots-wrap" class="flex justify-center gap-1.5 sm:gap-3 py-1">
+          <div class="pin-dot w-8 h-8 sm:w-11 sm:h-11 rounded-2xl border-2 border-amber-300 bg-white flex items-center justify-center text-xl sm:text-2xl text-amber-900 font-bold shadow-inner"></div>
+          <div class="pin-dot w-8 h-8 sm:w-11 sm:h-11 rounded-2xl border-2 border-amber-300 bg-white flex items-center justify-center text-xl sm:text-2xl text-amber-900 font-bold shadow-inner"></div>
+          <div class="pin-dot w-8 h-8 sm:w-11 sm:h-11 rounded-2xl border-2 border-amber-300 bg-white flex items-center justify-center text-xl sm:text-2xl text-amber-900 font-bold shadow-inner"></div>
+          <div class="pin-dot w-8 h-8 sm:w-11 sm:h-11 rounded-2xl border-2 border-amber-300 bg-white flex items-center justify-center text-xl sm:text-2xl text-amber-900 font-bold shadow-inner"></div>
+          <div class="pin-dot w-8 h-8 sm:w-11 sm:h-11 rounded-2xl border-2 border-amber-300 bg-white flex items-center justify-center text-xl sm:text-2xl text-amber-900 font-bold shadow-inner"></div>
+          <div class="pin-dot w-8 h-8 sm:w-11 sm:h-11 rounded-2xl border-2 border-amber-300 bg-white flex items-center justify-center text-xl sm:text-2xl text-amber-900 font-bold shadow-inner"></div>
         </div>
 
         <p id="pin-error-msg" class="text-xs sm:text-sm font-bold text-rose-600 min-h-[20px]"></p>
@@ -836,7 +830,9 @@
     const STORAGE_KEY = 'my_reading_bookshelf_v2';
     const GOAL_BOOKS = 1000;
     const COUPON_STAR_GOAL = 100;
-    const GUARDIAN_PIN = '9522';
+    const BOOKS_PER_REGISTRATION_BONUS = 10;
+    const REGISTRATION_BONUS_STARS = 5;
+    const GUARDIAN_PIN = '890722';
 
     const COUPON_TYPES = {
       snack: {
@@ -944,6 +940,7 @@
         couponStarProgress: 0,
         pendingCoupons: 0,
         coupons: [],
+        registrationCount: 0,
         streak: 0,
         lastReadDate: null,
         books: {
@@ -1144,17 +1141,22 @@
         }
       }
 
+      const books = {
+        ko: Array.isArray(raw.books && raw.books.ko) ? raw.books.ko : [],
+        en: Array.isArray(raw.books && raw.books.en) ? raw.books.en : []
+      };
+
       return {
         stars: Number(raw.stars) || 0,
         couponStarProgress: Number(raw.couponStarProgress) || 0,
         pendingCoupons: Number(raw.pendingCoupons) || 0,
         coupons: Array.isArray(raw.coupons) ? raw.coupons : [],
+        registrationCount: Number.isInteger(raw.registrationCount) && raw.registrationCount >= 0
+          ? raw.registrationCount
+          : books.ko.length + books.en.length,
         streak: Number(raw.streak) || 0,
         lastReadDate: raw.lastReadDate || null,
-        books: {
-          ko: Array.isArray(raw.books && raw.books.ko) ? raw.books.ko : [],
-          en: Array.isArray(raw.books && raw.books.en) ? raw.books.en : []
-        },
+        books,
         pet: {
           ...def.pet,
           ...rawPet,
@@ -1299,14 +1301,14 @@
     function renderBookshelf() {
       const list = state.books[activeLang] || [];
       const bookCount = list.length;
-      const totalReads = list.reduce((sum, b) => sum + (b.readCount || 1), 0);
       const pct = Math.min(100, (bookCount / GOAL_BOOKS) * 100);
 
       document.getElementById('gauge-lang-badge').textContent =
         activeLang === 'ko' ? '한글책 1,000권 도전!' : '영어책 1,000권 도전!';
       document.getElementById('gauge-book-count').textContent = bookCount.toLocaleString();
       document.getElementById('gauge-percent').textContent = `${pct.toFixed(1)}%`;
-      document.getElementById('gauge-total-reads').textContent = totalReads.toLocaleString();
+      document.getElementById('gauge-registration-progress').textContent =
+        (state.registrationCount % BOOKS_PER_REGISTRATION_BONUS).toLocaleString();
       document.getElementById('gauge-bar').style.width = `${pct}%`;
 
       const container = document.getElementById('bookshelf-container');
@@ -1331,9 +1333,6 @@
 
       container.innerHTML = rows.map(rowBooks => {
         const cardsHtml = rowBooks.map(book => {
-          const readBadge = (book.readCount || 1) > 1
-            ? `<span class="absolute top-1.5 right-1.5 z-10 bg-orange-500 text-white text-[11px] sm:text-xs font-black px-1.5 py-0.5 rounded-full shadow-md border border-white">x${book.readCount}</span>`
-            : '';
           const reactionBadge = `
             <span class="absolute bottom-1.5 right-1.5 z-10 bg-white/90 text-sm sm:text-base w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center shadow-sm">
               ${book.reaction || '😍'}
@@ -1353,7 +1352,6 @@
           return `
             <button type="button" data-book-id="${book.id}" class="book-card w-full text-left focus:outline-none">
               <div class="book-spine"></div>
-              ${readBadge}
               ${reactionBadge}
               ${coverContent}
             </button>
@@ -1633,7 +1631,7 @@
     }
 
     /*************************************************************************
-     * 8. 쿠폰함 & 100별 보상 & 보호자 코드(9522) 로직
+     * 8. 쿠폰함 & 100별 보상 & 보호자 코드 로직
      *************************************************************************/
     function renderCoupons() {
       const pct = Math.min(100, (state.couponStarProgress / COUPON_STAR_GOAL) * 100);
@@ -1803,13 +1801,13 @@
         renderPinDots();
         return;
       }
-      if (currentPinInput.length >= 4) return;
+      if (currentPinInput.length >= 6) return;
 
       currentPinInput += key;
       playTone(660, 0.05, 'sine', 0, 0.08);
       renderPinDots();
 
-      if (currentPinInput.length === 4) {
+      if (currentPinInput.length === 6) {
         if (currentPinInput === GUARDIAN_PIN) {
           const coupon = state.coupons.find(c => c.id === currentPinCouponId);
           if (coupon) {
@@ -1925,7 +1923,7 @@
     }
 
     /*************************************************************************
-     * 10. 책 등록 / 상세 / 반복 읽기 / 수정 / 삭제 모달 제어
+     * 10. 책 등록 / 상세 / 수정 / 삭제 모달 제어
      *************************************************************************/
     function resetAddBookModal() {
       tempCoverDataUrl = null;
@@ -1985,19 +1983,18 @@
         cover: tempCoverDataUrl,
         color,
         reaction: selectedReaction,
-        readCount: 1,
         createdAt: getTodayStr()
       };
 
       state.books[activeLang].push(newBook);
+      state.registrationCount += 1;
 
-      const isFirstToday = checkAndUpdateStreak();
-      let totalEarned = 10;
-      const rewards = ['+10⭐ 새 책 등록'];
-
-      if (isFirstToday) {
-        totalEarned += 5;
-        rewards.push(`+5⭐ 오늘 첫 독서 (🔥 ${state.streak}일 연속)`);
+      checkAndUpdateStreak();
+      let totalEarned = 1;
+      const rewards = ['+1⭐ 책 1권 등록'];
+      if (state.registrationCount % BOOKS_PER_REGISTRATION_BONUS === 0) {
+        totalEarned += REGISTRATION_BONUS_STARS;
+        rewards.push(`+${REGISTRATION_BONUS_STARS}⭐ ${BOOKS_PER_REGISTRATION_BONUS}권 연속 등록 보너스`);
       }
 
       const earnedCoupons = awardReadingStars(totalEarned);
@@ -2046,48 +2043,10 @@
         `;
       }
 
-      document.getElementById('detail-read-count').textContent = book.readCount || 1;
       document.getElementById('detail-title-input').value = book.title;
       updateReactionButtons('.detail-reaction-btn', 'detailReaction', currentDetailReaction);
 
       document.getElementById('modal-book-detail').classList.remove('hidden');
-    }
-
-    function repeatReadBook() {
-      const book = (state.books[activeLang] || []).find(b => b.id === currentDetailBookId);
-      if (!book) return;
-
-      book.readCount = (book.readCount || 1) + 1;
-      const isFirstToday = checkAndUpdateStreak();
-      let totalEarned = 5;
-      const rewards = [`x${book.readCount} 반복 읽기!`, '+5⭐ 보너스 별'];
-
-      if (isFirstToday) {
-        totalEarned += 5;
-        rewards.push(`+5⭐ 오늘 첫 독서 (🔥 ${state.streak}일 연속)`);
-      }
-
-      const earnedCoupons = awardReadingStars(totalEarned);
-      if (earnedCoupons > 0) {
-        rewards.push(`🎫 100별 쿠폰 ${earnedCoupons}장 획득!`);
-        pendingCouponOpenAfterCelebrate = true;
-      }
-
-      saveState();
-      renderHeader();
-      renderBookshelf();
-      renderCoupons();
-      document.getElementById('modal-book-detail').classList.add('hidden');
-
-      playSound('success');
-      launchConfetti(70);
-
-      showCelebrate({
-        emoji: '🌟',
-        title: `벌써 ${book.readCount}번이나 읽었어요!`,
-        message: '좋아하는 책을 또 읽으면 상상력이 더 쑥쑥 자라나요!',
-        rewards
-      });
     }
 
     function saveBookEdit() {
@@ -2235,7 +2194,6 @@
           updateReactionButtons('.detail-reaction-btn', 'detailReaction', currentDetailReaction);
         });
       });
-      document.getElementById('btn-repeat-read').addEventListener('click', repeatReadBook);
       document.getElementById('btn-save-book-edit').addEventListener('click', saveBookEdit);
       document.getElementById('btn-delete-book').addEventListener('click', deleteBook);
 
