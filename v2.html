@@ -705,11 +705,15 @@
       </div>
       <div class="p-5 space-y-3">
         <p class="text-xs sm:text-sm text-amber-800 bg-amber-50 p-3 rounded-2xl border border-amber-200 leading-relaxed">
-          모든 독서 기록과 펫 데이터는 이 태블릿 브라우저(localStorage)에 안전하게 자동 저장됩니다. 기기를 바꾸거나 백업이 필요할 때 아래 버튼을 이용하세요.
+          기본 책장은 이 브라우저에 저장됩니다. 아이별 클라우드 주소를 사용하면 여러 기기에서 같은 데이터를 볼 수 있어요. 기기를 바꾸거나 백업이 필요할 때 아래 버튼을 이용하세요.
         </p>
 
         <button id="btn-backup-json" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-title text-lg shadow-sm flex items-center justify-center gap-2 transition">
           <span>💾</span> 데이터 백업 (JSON 다운로드)
+        </button>
+
+        <button id="btn-open-admin" class="w-full py-3 rounded-2xl bg-violet-500 hover:bg-violet-600 text-white font-title text-lg shadow-sm flex items-center justify-center gap-2 transition">
+          <span>👨‍👩‍👧</span> 관리자 책 등록 현황
         </button>
 
         <label class="block w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-title text-lg shadow-sm text-center cursor-pointer transition">
@@ -722,6 +726,45 @@
         <button id="btn-reset-all" class="w-full py-2.5 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-sm transition">
           ⚠️ 모든 데이터 초기화
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== [모달: 관리자 책 등록 현황] ==================== -->
+  <div id="modal-admin" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="modal-pop bg-[#FFFDF8] w-full max-w-2xl my-auto rounded-3xl border-4 border-violet-300 shadow-2xl overflow-hidden">
+      <div class="bg-violet-100 px-5 py-4 flex items-center justify-between border-b-2 border-violet-200">
+        <h3 class="font-title text-xl text-violet-900">👨‍👩‍👧 관리자 책 등록 현황</h3>
+        <button id="btn-close-admin" class="w-9 h-9 rounded-full bg-white text-violet-900 font-bold hover:bg-violet-200 flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs sm:text-sm text-violet-900 bg-violet-50 p-3 rounded-2xl border border-violet-200">
+          보호자 계정으로 로그인하면 아이별 책 등록 현황과 전용 주소를 확인할 수 있어요.
+        </p>
+        <form id="admin-login-form" class="space-y-3">
+          <input id="admin-email" type="email" autocomplete="username" required placeholder="관리자 이메일" class="w-full px-4 py-3 rounded-xl border-2 border-violet-200 focus:border-violet-500 focus:outline-none" />
+          <input id="admin-password" type="password" autocomplete="current-password" required placeholder="비밀번호" class="w-full px-4 py-3 rounded-xl border-2 border-violet-200 focus:border-violet-500 focus:outline-none" />
+          <button type="submit" class="w-full py-3 rounded-2xl bg-violet-500 hover:bg-violet-600 text-white font-title text-lg">로그인</button>
+          <p id="admin-login-error" class="hidden text-sm text-rose-600 font-bold"></p>
+        </form>
+        <section id="admin-dashboard" class="hidden space-y-4">
+          <div class="flex gap-2">
+            <input id="admin-child-name" type="text" maxlength="80" placeholder="아이 이름" class="flex-1 min-w-0 px-4 py-2.5 rounded-xl border-2 border-violet-200 focus:border-violet-500 focus:outline-none" />
+            <button id="btn-admin-create-child" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">아이 추가</button>
+          </div>
+          <div id="admin-created-link" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2">
+            <p id="admin-created-message" class="text-sm font-bold text-emerald-900"></p>
+            <input id="admin-child-link" readonly class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white text-xs" />
+          </div>
+          <div class="flex items-center justify-between">
+            <h4 class="font-title text-lg text-amber-900">아이별 현황</h4>
+            <div class="flex gap-2">
+              <button id="btn-admin-refresh" type="button" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-sm">새로고침</button>
+              <button id="btn-admin-logout" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">로그아웃</button>
+            </div>
+          </div>
+          <div id="admin-child-list" class="space-y-2"></div>
+        </section>
       </div>
     </div>
   </div>
@@ -833,6 +876,13 @@
     const BOOKS_PER_REGISTRATION_BONUS = 10;
     const REGISTRATION_BONUS_STARS = 5;
     const GUARDIAN_PIN = '890722';
+    const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    const CHILD_TOKEN = new URLSearchParams(window.location.search).get('child');
+    const SUPABASE_CONFIGURED =
+      /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL) &&
+      SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY' &&
+      SUPABASE_ANON_KEY.trim().length > 20;
 
     const COUPON_TYPES = {
       snack: {
@@ -976,6 +1026,8 @@
     let pendingCouponOpenAfterCelebrate = false;
     let currentPinCouponId = null;
     let currentPinInput = '';
+    let adminAccessToken = null;
+    let remoteSaveQueue = Promise.resolve();
 
     /*************************************************************************
      * 2. Web Audio API 효과음
@@ -1166,9 +1218,55 @@
       };
     }
 
-    function loadState() {
+    function getStateStorageKey() {
+      return CHILD_TOKEN ? `${STORAGE_KEY}_${CHILD_TOKEN}` : STORAGE_KEY;
+    }
+
+    async function supabaseRequest(path, { method = 'GET', body, accessToken = null } = {}) {
+      if (!SUPABASE_CONFIGURED) {
+        throw new Error('Supabase URL과 anon key를 먼저 설정해 주세요.');
+      }
+
+      const response = await fetch(`${SUPABASE_URL}${path}`, {
+        method,
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${accessToken || SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) })
+      });
+      const responseText = await response.text();
+      let responseData = null;
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
+        responseData = responseText ? JSON.parse(responseText) : null;
+      } catch {
+        responseData = responseText;
+      }
+      if (!response.ok) {
+        const errorMessage = responseData && (responseData.message || responseData.msg || responseData.error_description);
+        throw new Error(errorMessage || `Supabase 요청 실패 (${response.status})`);
+      }
+      return responseData;
+    }
+
+    function supabaseRpc(functionName, body, accessToken = null) {
+      return supabaseRequest(`/rest/v1/rpc/${functionName}`, {
+        method: 'POST',
+        body,
+        accessToken
+      });
+    }
+
+    async function loadState() {
+      try {
+        if (CHILD_TOKEN) {
+          const remoteState = await supabaseRpc('get_child_state', { p_token: CHILD_TOKEN });
+          state = normalizeState(remoteState);
+          return;
+        }
+
+        const saved = localStorage.getItem(getStateStorageKey());
         if (saved) {
           state = normalizeState(JSON.parse(saved));
         } else {
@@ -1176,13 +1274,14 @@
         }
       } catch (e) {
         console.error('상태 불러오기 오류:', e);
+        if (CHILD_TOKEN) throw e;
         state = createDefaultState();
       }
     }
 
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(getStateStorageKey(), JSON.stringify(state));
       } catch (e) {
         console.error('저장 오류:', e);
         showDialog({
@@ -1190,6 +1289,117 @@
           title: '저장 공간 부족',
           message: '브라우저 저장 공간이 부족합니다. 설정에서 JSON 백업을 권장해요.'
         });
+      }
+
+      if (!CHILD_TOKEN) return;
+      const stateSnapshot = JSON.parse(JSON.stringify(state));
+      remoteSaveQueue = remoteSaveQueue.then(async () => {
+        try {
+          await supabaseRpc('save_child_state', {
+            p_token: CHILD_TOKEN,
+            p_state: stateSnapshot
+          });
+        } catch (e) {
+          console.error('클라우드 동기화 오류:', e);
+          showDialog({
+            icon: '⚠️',
+            title: '클라우드 저장 실패',
+            message: '이 기기에는 저장되었지만 클라우드에는 저장되지 않았어요. 인터넷 연결을 확인하고 다시 저장해 주세요.'
+          });
+        }
+      });
+    }
+
+    function setAdminLoggedIn(isLoggedIn) {
+      document.getElementById('admin-login-form').classList.toggle('hidden', isLoggedIn);
+      document.getElementById('admin-dashboard').classList.toggle('hidden', !isLoggedIn);
+    }
+
+    async function loadAdminChildren() {
+      const children = await supabaseRpc('admin_list_children', {}, adminAccessToken);
+      const list = document.getElementById('admin-child-list');
+      if (!Array.isArray(children) || children.length === 0) {
+        list.innerHTML = '<p class="text-sm text-amber-700 bg-amber-50 p-4 rounded-xl">등록된 아이가 아직 없어요.</p>';
+        return;
+      }
+
+      list.innerHTML = children.map(child => {
+        const totalBooks = Number(child.korean_book_count || 0) + Number(child.english_book_count || 0);
+        const lastUpdated = child.updated_at
+          ? new Date(child.updated_at).toLocaleString('ko-KR')
+          : '아직 등록된 책이 없어요';
+        const childUrl = new URL(window.location.href);
+        childUrl.search = '';
+        childUrl.hash = '';
+        childUrl.searchParams.set('child', child.access_token);
+        return `
+          <article class="bg-white border-2 border-amber-200 rounded-2xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-amber-950">${escapeHtml(child.child_name)}</strong>
+              <span class="text-sm font-bold text-violet-800">${totalBooks.toLocaleString()}권 · ⭐${Number(child.stars || 0).toLocaleString()}</span>
+            </div>
+            <p class="text-xs text-amber-700">한글책 ${Number(child.korean_book_count || 0)}권 · 영어책 ${Number(child.english_book_count || 0)}권</p>
+            <p class="text-xs text-amber-700">최근 저장: ${escapeHtml(lastUpdated)}</p>
+            <input readonly value="${escapeHtml(childUrl.toString())}" class="w-full px-2.5 py-2 rounded-lg border border-amber-200 bg-amber-50 text-xs" />
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function signInAdmin(event) {
+      event.preventDefault();
+      const errorEl = document.getElementById('admin-login-error');
+      errorEl.classList.add('hidden');
+      try {
+        const session = await supabaseRequest('/auth/v1/token?grant_type=password', {
+          method: 'POST',
+          body: {
+            email: document.getElementById('admin-email').value.trim(),
+            password: document.getElementById('admin-password').value
+          }
+        });
+        if (!session || !session.access_token) {
+          throw new Error('관리자 로그인을 확인할 수 없습니다.');
+        }
+        adminAccessToken = session.access_token;
+        document.getElementById('admin-password').value = '';
+        setAdminLoggedIn(true);
+        await loadAdminChildren();
+      } catch (e) {
+        console.error('관리자 로그인 오류:', e);
+        errorEl.textContent = e.message || '로그인하지 못했어요. 계정 정보를 확인해 주세요.';
+        errorEl.classList.remove('hidden');
+        adminAccessToken = null;
+        setAdminLoggedIn(false);
+      }
+    }
+
+    async function createAdminChild() {
+      const nameInput = document.getElementById('admin-child-name');
+      const name = nameInput.value.trim();
+      if (!name) {
+        showDialog({ icon: '✏️', title: '아이 이름 입력', message: '아이 이름을 입력해 주세요.' });
+        return;
+      }
+
+      try {
+        const result = await supabaseRpc('admin_create_child', { p_name: name }, adminAccessToken);
+        const child = Array.isArray(result) ? result[0] : null;
+        if (!child || !child.access_token) {
+          throw new Error('아이 전용 주소를 만들지 못했습니다.');
+        }
+        const childUrl = new URL(window.location.href);
+        childUrl.search = '';
+        childUrl.hash = '';
+        childUrl.searchParams.set('child', child.access_token);
+        document.getElementById('admin-created-message').textContent = `${name} 아이의 전용 주소가 만들어졌어요.`;
+        document.getElementById('admin-child-link').value = childUrl.toString();
+        document.getElementById('admin-created-link').classList.remove('hidden');
+        nameInput.value = '';
+        await loadAdminChildren();
+      } catch (e) {
+        console.error('아이 등록 오류:', e);
+        showDialog({ icon: '⚠️', title: '아이 추가 실패', message: e.message || '아이 정보를 저장하지 못했어요.' });
       }
     }
 
@@ -2301,6 +2511,33 @@
       document.getElementById('btn-close-settings').addEventListener('click', () => {
         document.getElementById('modal-settings').classList.add('hidden');
       });
+      document.getElementById('btn-open-admin').addEventListener('click', () => {
+        adminAccessToken = null;
+        setAdminLoggedIn(false);
+        document.getElementById('admin-login-error').classList.add('hidden');
+        document.getElementById('admin-created-link').classList.add('hidden');
+        document.getElementById('modal-admin').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-admin').addEventListener('click', () => {
+        document.getElementById('modal-admin').classList.add('hidden');
+        adminAccessToken = null;
+        setAdminLoggedIn(false);
+      });
+      document.getElementById('admin-login-form').addEventListener('submit', signInAdmin);
+      document.getElementById('btn-admin-create-child').addEventListener('click', createAdminChild);
+      document.getElementById('btn-admin-refresh').addEventListener('click', async () => {
+        try {
+          await loadAdminChildren();
+        } catch (e) {
+          console.error('현황 새로고침 오류:', e);
+          showDialog({ icon: '⚠️', title: '현황 조회 실패', message: e.message || '아이별 현황을 불러오지 못했어요.' });
+        }
+      });
+      document.getElementById('btn-admin-logout').addEventListener('click', () => {
+        adminAccessToken = null;
+        setAdminLoggedIn(false);
+        document.getElementById('admin-child-list').innerHTML = '';
+      });
 
       document.getElementById('btn-backup-json').addEventListener('click', () => {
         const dataStr = JSON.stringify(state, null, 2);
@@ -2363,10 +2600,22 @@
     /*************************************************************************
      * 12. 앱 초기화
      *************************************************************************/
-    window.onload = function () {
+    window.onload = async function () {
       resizeConfettiCanvas();
-      loadState();
       bindEvents();
+      try {
+        await loadState();
+      } catch (e) {
+        console.error('클라우드 책장 불러오기 실패:', e);
+        const overlay = document.createElement('div');
+        overlay.className = 'fixed inset-0 z-[100] bg-amber-50 flex items-center justify-center p-6 text-center';
+        const message = document.createElement('p');
+        message.className = 'max-w-md text-amber-900 font-bold leading-relaxed';
+        message.textContent = `이 아이의 클라우드 책장을 불러오지 못했어요. 인터넷 연결과 Supabase 설정을 확인해 주세요. (${e.message})`;
+        overlay.appendChild(message);
+        document.body.appendChild(overlay);
+        return;
+      }
       renderHeader();
       renderBookshelf();
       renderPet();
